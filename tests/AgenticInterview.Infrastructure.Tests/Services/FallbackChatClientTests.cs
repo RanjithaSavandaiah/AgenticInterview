@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AgenticInterview.Infrastructure.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Xunit;
 
@@ -16,6 +17,7 @@ public class FallbackChatClientTests
     private readonly Mock<IChatClient> _fallbackMock;
     private readonly Mock<ILogger<FallbackChatClient>> _loggerMock;
     private readonly FallbackChatClient _sut;
+    private readonly AgenticInterview.Infrastructure.Observability.InterviewMetrics _metrics;
 
     public FallbackChatClientTests()
     {
@@ -23,7 +25,12 @@ public class FallbackChatClientTests
         _fallbackMock = new Mock<IChatClient>();
         _loggerMock = new Mock<ILogger<FallbackChatClient>>();
 
-        _sut = new FallbackChatClient(_primaryMock.Object, _fallbackMock.Object, _loggerMock.Object);
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        services.AddMetrics();
+        services.AddSingleton<AgenticInterview.Infrastructure.Observability.InterviewMetrics>();
+        _metrics = services.BuildServiceProvider().GetRequiredService<AgenticInterview.Infrastructure.Observability.InterviewMetrics>();
+
+        _sut = new FallbackChatClient(_primaryMock.Object, _fallbackMock.Object, _loggerMock.Object, _metrics);
     }
 
     [Fact]

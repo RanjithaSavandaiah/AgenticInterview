@@ -13,12 +13,14 @@ public class FallbackChatClient : IChatClient
     private readonly IChatClient _primaryClient;
     private readonly IChatClient _fallbackClient;
     private readonly ILogger<FallbackChatClient> _logger;
+    private readonly AgenticInterview.Infrastructure.Observability.InterviewMetrics _metrics;
 
-    public FallbackChatClient(IChatClient primaryClient, IChatClient fallbackClient, ILogger<FallbackChatClient> logger)
+    public FallbackChatClient(IChatClient primaryClient, IChatClient fallbackClient, ILogger<FallbackChatClient> logger, AgenticInterview.Infrastructure.Observability.InterviewMetrics metrics)
     {
         _primaryClient = primaryClient ?? throw new ArgumentNullException(nameof(primaryClient));
         _fallbackClient = fallbackClient ?? throw new ArgumentNullException(nameof(fallbackClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _metrics = metrics ?? throw new ArgumentNullException(nameof(metrics));
     }
 
     public void Dispose()
@@ -59,7 +61,7 @@ public class FallbackChatClient : IChatClient
 
         // All retries exhausted or non-429 error — use fallback
         _logger.LogWarning("Primary ChatClient exhausted retries. Falling back to secondary client.");
-        AgenticInterview.Infrastructure.Observability.InterviewMetrics.AiFallbacks.Add(1);
+        _metrics.AiFallbacks.Add(1);
         return await _fallbackClient.GetResponseAsync(chatMessages, options, cancellationToken);
     }
 

@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AgenticInterview.AgenticSystem\AgenticInterview.AgenticSystem.csproj" />
+    <ProjectReference Include="..\..\src\AgenticInterview.Infrastructure\AgenticInterview.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

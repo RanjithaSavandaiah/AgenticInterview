@@ -52,10 +52,13 @@ export const InterviewStore = signalStore(
     
     async startSession(hubUrl: string, sessionId?: string): Promise<void> {
       patchState(store, { isConnecting: true });
-      await signalRService.startConnection(hubUrl);
-      patchState(store, { isConnecting: false });
-      if (sessionId) {
-        signalRService.joinSession(sessionId);
+      try {
+        await signalRService.startConnection(hubUrl);
+        if (sessionId) {
+          signalRService.joinSession(sessionId);
+        }
+      } finally {
+        patchState(store, { isConnecting: false });
       }
     },
 

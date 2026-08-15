@@ -1,6 +1,7 @@
 using AgenticInterview.Application.Abstractions;
 using AgenticInterview.Infrastructure.ArtificialIntelligence;
 using AgenticInterview.Infrastructure.DocumentIntelligence;
+using AgenticInterview.Infrastructure.Observability;
 using AgenticInterview.Infrastructure.Persistence;
 using AgenticInterview.Infrastructure.Services;
 using AgenticInterview.Domain.Interfaces;
@@ -21,6 +22,9 @@ public static class DependencyInjection
         {
             options.SizeLimit = 1024; // Bounded cache to prevent unbounded memory growth
         });
+
+        // Register OpenTelemetry Observability (Traces, Metrics, GenAI Semantic Conventions)
+        services.AddInterviewObservability(configuration);
 
         services.AddDbContext<ApplicationDbContext>(options =>
             options.UseSqlite(configuration.GetConnectionString("DefaultConnection"))

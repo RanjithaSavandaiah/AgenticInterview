@@ -308,4 +308,44 @@ describe('InterviewStore', () => {
       expect(store.messages().length).toBe(0);
     });
   });
+
+  // --- Extended Store Coverage ---
+
+  describe('extended store operations', () => {
+    it('should reset isConnecting if startConnection fails', async () => {
+      mockSignalR.startConnection.mockRejectedValueOnce(new Error('Connection failed'));
+
+      await expect(store.startSession('http://localhost:5000/hub')).rejects.toThrow('Connection failed');
+      expect(store.isConnecting()).toBe(false);
+    });
+
+    it('should accumulate multiple messages preserving sequence', () => {
+      store.addMessage({
+        sourceAgent: 'Moderator',
+        type: 'SystemMessage',
+        content: 'Welcome to the interview',
+        timestamp: '2026-08-14T19:00:00Z'
+      });
+
+      store.addMessage({
+        sourceAgent: 'Technical Interviewer',
+        type: 'TechnicalQuestion',
+        content: 'What is dependency injection?',
+        timestamp: '2026-08-14T19:01:00Z'
+      });
+
+      expect(store.messages().length).toBe(2);
+      expect(store.messages()[0].sourceAgent).toBe('Moderator');
+      expect(store.messages()[1].sourceAgent).toBe('Technical Interviewer');
+    });
+
+    it('should update candidate code iteratively', () => {
+      store.setCandidateCode('function hello() {}');
+      expect(store.candidateCode()).toBe('function hello() {}');
+
+      store.setCandidateCode('function hello() { return "world"; }');
+      expect(store.candidateCode()).toBe('function hello() { return "world"; }');
+    });
+  });
 });
+

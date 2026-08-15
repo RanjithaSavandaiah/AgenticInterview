@@ -48,7 +48,7 @@ public abstract class BaseAgent : IAgent
     /// The MAF Agent Harness wrapping the raw <see cref="IChatClient"/>.
     /// Provides automatic context compaction, instruction merging, and multi-turn tool orchestration.
     /// </summary>
-    protected readonly ChatClientAgent HarnessAgent;
+    public ChatClientAgent HarnessAgent { get; }
 
     /// <summary>
     /// Optional sub-agent delegator for spawning child agents within this agent's execution.
@@ -88,7 +88,7 @@ public abstract class BaseAgent : IAgent
         // This enables the TextSearchProvider integration in GetAgentOptions().
         ResumeRagService = serviceProvider?.GetService(typeof(IResumeRagService)) as IResumeRagService;
 
-        // Resolve per-agent tools via skill mapping if resolver is available.
+        // Resolve per agent tools via skill mapping if resolver is available.
         // This ensures each agent only gets the MCP tools matching its agent card skills.
         // Falls back to the full tool set if no resolver (e.g., in unit tests).
         if (toolResolver != null && serviceProvider != null)
@@ -103,7 +103,7 @@ public abstract class BaseAgent : IAgent
             Tools = allTools;
         }
 
-        // Initialize the MAF ChatClientAgent harness with per-agent configurable options
+        // Initialize the MAF ChatClientAgent harness with per agent configurable options
         HarnessAgent = new ChatClientAgent(ChatClient, GetAgentOptions());
     }
 
@@ -122,7 +122,7 @@ public abstract class BaseAgent : IAgent
         {
             // Context window management: ContextWindowCompactionStrategy is an all-in-one
             // strategy that applies tool-result eviction at 50% capacity and hard truncation
-            // at 80% capacity — replacing the need for a manual composed pipeline.
+            // at 80% capacity replacing the need for a manual composed pipeline.
             new CompactionProvider(GetCompactionStrategy())
         };
 

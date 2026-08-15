@@ -38,6 +38,9 @@ public static class DependencyInjection
         services.AddSingleton<InterviewBackgroundService>();
         services.AddHostedService(sp => sp.GetRequiredService<InterviewBackgroundService>());
 
+        // Register the Evaluation Runner for agent quality assessment
+        services.AddSingleton<Evaluation.AgentEvaluationRunner>();
+
         // Register all Agents
         services.AddScoped<IAgent, TechnicalInterviewerAgent>();
         services.AddScoped<IAgent, BehavioralInterviewerAgent>();
