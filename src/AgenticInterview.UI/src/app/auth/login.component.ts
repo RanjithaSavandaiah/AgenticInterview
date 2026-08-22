@@ -28,7 +28,21 @@ export class LoginComponent {
       await this.auth.login(this.email, this.password);
       this.router.navigate(['/start']);
     } catch (err: any) {
-      this.error.set(err?.error?.Detail || 'Login failed. Please try again.');
+      const serverMessage =
+        err?.error?.detail ||
+        err?.error?.Detail ||
+        err?.error?.message ||
+        (typeof err?.error === 'string' ? err.error : null);
+
+      if (serverMessage) {
+        this.error.set(serverMessage);
+      } else if (err?.status === 401) {
+        this.error.set('Invalid email or password. Please verify your credentials or create a new account.');
+      } else if (err?.status === 0 || (err?.status && err.status >= 500)) {
+        this.error.set('Server is waking up or temporarily unavailable. Please wait a moment and try again.');
+      } else {
+        this.error.set('Login failed. Please check your details and try again.');
+      }
     } finally {
       this.isLoading.set(false);
     }

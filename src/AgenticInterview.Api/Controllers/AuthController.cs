@@ -67,8 +67,11 @@ public class AuthController : ControllerBase
 
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
         var user = await _db.Users.FirstOrDefaultAsync(userAccount => userAccount.Email == normalizedEmail);
-        if (user == null || !PasswordHasher.VerifyPassword(request.Password, user.PasswordHash))
-            return Unauthorized(new { Detail = "Invalid email or password." });
+        if (user == null)
+            return Unauthorized(new { Detail = "No account found with this email. Please click 'Create one free' below to sign up." });
+
+        if (!PasswordHasher.VerifyPassword(request.Password, user.PasswordHash))
+            return Unauthorized(new { Detail = "Incorrect password. Please verify your password and try again." });
 
         await SignInUser(user);
 
