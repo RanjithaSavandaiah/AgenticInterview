@@ -14,8 +14,8 @@ declare var window: any;
 export class AdBannerComponent implements OnInit, AfterViewInit {
   /** Your Google AdSense publisher ID */
   @Input() adClient = 'ca-pub-1773214213114642';
-  /** The specific ad unit slot ID */
-  @Input() adSlot = '1234567890';
+  /** The specific ad unit slot ID (Interview_Setup_Banner) */
+  @Input() adSlot = '4284254117';
   /** Ad format: 'auto', 'rectangle', 'horizontal' */
   @Input() adFormat = 'auto';
 
