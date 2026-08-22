@@ -30,9 +30,12 @@ COPY --from=backend-build /app/publish .
 # Copy Angular build output into wwwroot (served by .NET static files middleware)
 COPY --from=frontend-build /app/ui/dist/agentic-interview.ui/browser/ ./wwwroot/
 
-# Render.com uses PORT environment variable
+# Render.com and Linux container configuration
 ENV ASPNETCORE_ENVIRONMENT=Production
 ENV PORT=8080
+# Prevent inotify limit (128) exhaustion error on shared Linux container hosts
+ENV DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE=false
+ENV DOTNET_USE_POLLING_FILE_WATCHER=true
 EXPOSE 8080
 
 ENTRYPOINT ["dotnet", "AgenticInterview.Api.dll"]

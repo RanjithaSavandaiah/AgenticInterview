@@ -14,6 +14,10 @@ using System;
 
 using Serilog;
 
+// Disable inotify reload watcher to avoid instance limit (128) on container platforms
+Environment.SetEnvironmentVariable("DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE", "false");
+Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "true");
+
 // Bootstrap Serilog
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
