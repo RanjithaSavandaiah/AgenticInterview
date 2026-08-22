@@ -12,13 +12,12 @@ RUN npx ng build --configuration production
 # ===== Stage 2: Build .NET Backend =====
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend-build
 WORKDIR /src
-COPY src/AgenticInterview.slnx ./
 COPY src/AgenticInterview.Domain/ AgenticInterview.Domain/
 COPY src/AgenticInterview.Application/ AgenticInterview.Application/
 COPY src/AgenticInterview.Infrastructure/ AgenticInterview.Infrastructure/
 COPY src/AgenticInterview.AgenticSystem/ AgenticInterview.AgenticSystem/
 COPY src/AgenticInterview.Api/ AgenticInterview.Api/
-RUN dotnet restore AgenticInterview.slnx
+RUN dotnet restore AgenticInterview.Api/AgenticInterview.Api.csproj
 RUN dotnet publish AgenticInterview.Api/AgenticInterview.Api.csproj -c Release -o /app/publish --no-restore
 
 # ===== Stage 3: Runtime =====
