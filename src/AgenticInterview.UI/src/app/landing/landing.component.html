@@ -13,6 +13,10 @@
       <a routerLink="/pricing">Pricing</a>
       <a routerLink="/about">About</a>
       <a routerLink="/contact">Contact</a>
+      <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="nav-creator-badge" title="Created by Ranjitha Savandaiah">
+        <app-icon name="code" size="14"></app-icon>
+        <span>@RanjithaSavandaiah</span>
+      </a>
       <ng-container *ngIf="!auth.isLoggedIn()">
         <a routerLink="/login" class="nav-btn nav-btn-outline">Sign In</a>
         <a routerLink="/register" class="nav-btn nav-btn-primary">Get Started Free</a>
@@ -202,6 +206,46 @@
     </div>
   </section>
 
+  <!-- Creator Section -->
+  <section class="creator-section">
+    <div class="creator-card glass">
+      <div class="creator-avatar-wrapper">
+        <div class="creator-avatar">RS</div>
+        <div class="creator-glow"></div>
+      </div>
+      <div class="creator-info">
+        <div class="creator-pill">
+          <app-icon name="sparkles" size="12"></app-icon>
+          <span>Meet the Creator</span>
+        </div>
+        <h2 class="creator-name">Ranjitha Savandaiah</h2>
+        <p class="creator-title">AI & Full-Stack Systems Engineer</p>
+        <p class="creator-bio">
+          I engineered AgenticInterview to transform technical interview preparation into an autonomous, 
+          accessible, and bias-free experience. Powered by a multi-agent orchestration architecture on .NET 10 
+          and Angular 21 with real-time proctoring, live code evaluation, and speech AI.
+        </p>
+        <div class="creator-skills">
+          <span class="skill-tag">.NET 10</span>
+          <span class="skill-tag">Angular 21</span>
+          <span class="skill-tag">Multi-Agent AI</span>
+          <span class="skill-tag">Microsoft Agent Framework</span>
+          <span class="skill-tag">SignalR</span>
+        </div>
+        <div class="creator-links">
+          <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="btn-creator btn-linkedin">
+            <app-icon name="user" size="16"></app-icon>
+            <span>Connect on LinkedIn</span>
+          </a>
+          <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="btn-creator btn-github">
+            <app-icon name="code" size="16"></app-icon>
+            <span>View on GitHub</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Footer -->
   <footer class="footer">
     <div class="footer-content">
@@ -212,7 +256,7 @@
           </span>
           <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
         </div>
-        <p class="footer-desc">AI-powered mock interviews to help you land your dream job.</p>
+        <p class="footer-desc">Autonomous multi-agent mock interviews engineered to help you land your dream job.</p>
       </div>
       <div class="footer-links">
         <a href="#features">Features</a>
@@ -223,7 +267,17 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <p>&copy; 2026 AgenticInterview. Built with multi-agent AI.</p>
+      <p>&copy; 2026 AgenticInterview. Engineered with ❤️ by <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="creator-link">Ranjitha Savandaiah</a>.</p>
+      <div class="footer-social-links">
+        <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
+          <app-icon name="code" size="15"></app-icon>
+          <span>GitHub</span>
+        </a>
+        <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
+          <app-icon name="user" size="15"></app-icon>
+          <span>LinkedIn</span>
+        </a>
+      </div>
     </div>
   </footer>
 </div>

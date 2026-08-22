@@ -56,11 +56,17 @@ public class PdfReportGenerator : IReportGenerator
 
                 page.Header().Element(ComposeHeader);
                 page.Content().Element(contentContainer => ComposeContent(contentContainer, candidateName, role, finalScore, transcript, flags));
-                page.Footer().AlignCenter().Text(footerText =>
+                page.Footer().Row(row =>
                 {
-                    footerText.CurrentPageNumber();
-                    footerText.Span(" / ");
-                    footerText.TotalPages();
+                    row.RelativeItem().Text("AgenticInterview • Engineered by Ranjitha Savandaiah (github.com/RanjithaSavandaiah)").FontSize(8).FontColor(Colors.Grey.Medium);
+                    row.RelativeItem().AlignRight().Text(footerText =>
+                    {
+                        footerText.DefaultTextStyle(style => style.FontSize(8).FontColor(Colors.Grey.Medium));
+                        footerText.Span("Page ");
+                        footerText.CurrentPageNumber();
+                        footerText.Span(" / ");
+                        footerText.TotalPages();
+                    });
                 });
             });
         });
@@ -76,8 +82,13 @@ public class PdfReportGenerator : IReportGenerator
         {
             row.RelativeItem().Column(column =>
             {
-                column.Item().Text("AgenticInterview - Assessment Report").FontSize(20).SemiBold().FontColor(Colors.Blue.Darken2);
-                column.Item().Text($"Generated: {DateTime.Now:d}").FontSize(10).FontColor(Colors.Grey.Medium);
+                column.Item().Text("AgenticInterview — Assessment Report").FontSize(18).SemiBold().FontColor(Colors.Blue.Darken2);
+                column.Item().Text("Autonomous Multi-Agent AI Platform • Engineered by Ranjitha Savandaiah").FontSize(9).FontColor(Colors.Grey.Darken1);
+            });
+            row.ConstantItem(120).AlignRight().Column(column =>
+            {
+                column.Item().Text($"Date: {DateTime.Now:d}").FontSize(9).FontColor(Colors.Grey.Medium);
+                column.Item().Text("Verified Session").FontSize(9).SemiBold().FontColor(Colors.Green.Darken1);
             });
         });
     }

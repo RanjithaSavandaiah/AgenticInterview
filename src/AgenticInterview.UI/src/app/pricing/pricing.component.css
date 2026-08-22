@@ -92,9 +92,74 @@
 .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 28px -4px rgba(109,40,217,0.5); }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .coming-soon { color: #6b7280; font-size: 0.75rem; margin-top: 0.75rem; }
-.footer { border-top: 1px solid rgba(255,255,255,0.04); padding: 3rem 0 1rem; margin-top: 4rem; text-align: center; }
+.nav-creator-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(167, 139, 250, 0.08);
+  border: 1px solid rgba(167, 139, 250, 0.2);
+  color: #c084fc !important;
+  font-size: 0.8rem !important;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.nav-creator-badge:hover {
+  background: rgba(167, 139, 250, 0.15);
+  border-color: rgba(167, 139, 250, 0.4);
+  transform: translateY(-1px);
+}
+
+.creator-link {
+  color: #a78bfa;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.creator-link:hover {
+  text-decoration: underline;
+}
+
+.footer { border-top: 1px solid rgba(255,255,255,0.04); padding: 3rem 0 1rem; margin-top: 4rem; }
 .footer-links { display: flex; justify-content: center; gap: 1.5rem; margin-bottom: 1rem; }
 .footer-links a { color: #6b7280; text-decoration: none; font-size: 0.85rem; transition: color 0.2s; }
 .footer-links a:hover { color: #a78bfa; }
+
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
 .footer-copy { color: #4a4a5a; font-size: 0.8rem; margin: 0; }
-@media (max-width: 768px) { .pricing-grid { grid-template-columns: 1fr; } .nav { padding: 1rem 1.5rem; } }
+
+.footer-social-links {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.footer-social-links .social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #8b949e;
+  text-decoration: none;
+  font-size: 0.8rem;
+  transition: color 0.2s;
+}
+
+.footer-social-links .social-link:hover {
+  color: #c084fc;
+}
+
+@media (max-width: 768px) { 
+  .pricing-grid { grid-template-columns: 1fr; } 
+  .nav { padding: 1rem 1.5rem; } 
+  .footer-bottom { flex-direction: column; text-align: center; justify-content: center; }
+}
