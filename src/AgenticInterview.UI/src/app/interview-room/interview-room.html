@@ -51,7 +51,7 @@
             <div class="text">{{store.currentQuestion()}}</div>
           </div>
           
-          <div class="message" *ngFor="let msg of store.messages()" [ngClass]="msg.sourceAgent === 'Candidate' ? 'candidate' : 'agent'">
+          <div class="message" *ngFor="let msg of candidateFacingMessages()" [ngClass]="msg.sourceAgent === 'Candidate' ? 'candidate' : 'agent'">
             <div class="sender">{{msg.sourceAgent}}</div>
             <div class="text">{{msg.content}}</div>
           </div>
@@ -60,9 +60,13 @@
           <div class="voice-status" [class.listening]="isRecording" [class.agent-speaking]="store.isAgentSpeaking()">
             <div class="pulse-ring"></div>
             <span class="status-text">
-              {{ store.isAgentSpeaking() ? 'Agent is speaking...' : (isRecording ? 'Listening...' : 'Microphone Paused') }}
+              {{ store.isAgentSpeaking() ? 'Agent is speaking...' : (isRecording ? 'Listening (speak your answer)...' : 'Microphone Paused') }}
             </span>
           </div>
+          <button *ngIf="isRecording && !store.isAgentSpeaking()" class="done-speaking-btn" (click)="forceFlushTranscript()" title="Submit your spoken answer now">
+            <app-icon name="check" size="14"></app-icon>
+            <span>Done Answering</span>
+          </button>
         </div>
       </div>
     </div>

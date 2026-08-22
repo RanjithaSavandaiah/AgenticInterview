@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, HostListener, inject, effect, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, inject, effect, computed, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -30,6 +30,17 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
   private recognition: any;
   public store = inject(InterviewStore);
 
+  // Only display conversation messages meant for the candidate
+  candidateFacingMessages = computed(() => {
+    const internalAgents = ['WebSearchAgent', 'Web Searcher', 'HR Observer', 'Evaluator', 'EvaluationAgent', 'Code Execution'];
+    return this.store.messages().filter(m => 
+      !internalAgents.includes(m.sourceAgent) && 
+      !m.content.startsWith('[Fact-Check]') &&
+      !m.content.startsWith('[HR Notes]') &&
+      !m.content.startsWith('[EVALUATION]')
+    );
+  });
+
   private previousMessageCount = 0;
 
   @ViewChild('candidateVideo') candidateVideo!: ElementRef<HTMLVideoElement>;
@@ -41,7 +52,7 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
   private readonly MALPRACTICE_COOLDOWN_MS = 5000;
   private speechDebounceTimer: any = null;
   private accumulatedTranscript = '';
-  private readonly SPEECH_SILENCE_DELAY_MS = 2500;
+  private readonly SPEECH_SILENCE_DELAY_MS = 4500;
   private cachedFemaleVoice: SpeechSynthesisVoice | null = null;
   private boundVisibilityHandler = this.handleVisibilityChange.bind(this);
   private boundVoicesChangedHandler = () => this.resolveFemaleVoice();
@@ -67,8 +78,12 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
       if (messages.length > this.previousMessageCount) {
         const newMessage = messages[messages.length - 1];
         
-        // If the message is from an AI Agent, speak it
-        if (newMessage.sourceAgent !== 'System' && newMessage.sourceAgent !== 'Candidate') {
+        // Only speak direct questions from Interviewer agents (do NOT speak internal fact-checks or HR notes)
+        const interviewerAgents = ['Technical Interviewer', 'Behavioral Interviewer', 'TechnicalInterviewer', 'BehavioralInterviewer', 'Moderator', 'Interviewer'];
+        const isInterviewer = interviewerAgents.includes(newMessage.sourceAgent);
+        const isInternalNote = newMessage.content.startsWith('[Fact-Check]') || newMessage.content.startsWith('[HR Notes]') || newMessage.content.startsWith('[EVALUATION]');
+
+        if (isInterviewer && !isInternalNote) {
           this.speakMessage(newMessage.content);
         }
       }
@@ -291,8 +306,30 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
       this.speechDebounceTimer = null;
     }
     const fullText = this.accumulatedTranscript.trim();
+    
+    // Ignore pure short filler utterances (e.g. 'okay', 'um', 'uh', 'yeah') so candidate isn't cut off
+    const normalized = fullText.toLowerCase().replace(/[^a-z\s]/g, '').trim();
+    const fillerPhrases = new Set(['ok', 'okay', 'okay okay', 'yes', 'yeah', 'um', 'uh', 'hmm', 'sure', 'alright', 'wait', 'wait wait', 'so', 'like']);
+    
+    if (fillerPhrases.has(normalized)) {
+      // Keep accumulated text and wait for the candidate to continue speaking their answer
+      return;
+    }
+
     this.accumulatedTranscript = '';
     
+    if (fullText && this.store.status() !== 'Terminated' && this.store.status() !== 'Completed') {
+      this.sendTextTranscript(fullText);
+    }
+  }
+
+  public forceFlushTranscript() {
+    if (this.speechDebounceTimer) {
+      clearTimeout(this.speechDebounceTimer);
+      this.speechDebounceTimer = null;
+    }
+    const fullText = this.accumulatedTranscript.trim();
+    this.accumulatedTranscript = '';
     if (fullText && this.store.status() !== 'Terminated' && this.store.status() !== 'Completed') {
       this.sendTextTranscript(fullText);
     }

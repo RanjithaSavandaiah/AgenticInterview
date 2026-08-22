@@ -215,10 +215,10 @@ public class InterviewOrchestrator
         // Heuristic: advance goal based on estimated question count per phase
         var shouldAdvance = currentGoal.Id switch
         {
-            "goal-intro" => candidateResponseCount >= 3,          // After warm-up: greeting + "tell me about yourself" + follow-up
-            "goal-technical" => candidateResponseCount >= 8,      // After ~5 technical Q&A rounds
-            "goal-behavioral" => candidateResponseCount >= 11,    // After ~3 more behavioral rounds
-            "goal-evaluation" => candidateResponseCount >= 12,    // After evaluation runs
+            "goal-intro" => candidateResponseCount >= 1,          // Advance to technical immediately after candidate's self-introduction
+            "goal-technical" => candidateResponseCount >= 6,      // After ~5 technical Q&A rounds
+            "goal-behavioral" => candidateResponseCount >= 9,     // After ~3 behavioral rounds
+            "goal-evaluation" => candidateResponseCount >= 10,    // After evaluation runs
             "goal-closing" => false,                              // Closing ends via session status
             _ => false
         };

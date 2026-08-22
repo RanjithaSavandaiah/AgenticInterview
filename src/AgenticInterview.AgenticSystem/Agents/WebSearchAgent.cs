@@ -1,4 +1,4 @@
-﻿using System.Threading;
+using System.Threading;
 using System.Threading.Tasks;
 using AgenticInterview.AgenticSystem.Common;
 using AgenticInterview.AgenticSystem.Guardrails;
@@ -67,7 +67,7 @@ Transcript so far:
         if (factCheckResult.Trim().ToUpperInvariant() != "NO_SEARCH_NEEDED")
         {
             Logger.LogInformation("Web Search agent fact-checked: {Result}", factCheckResult);
-            PostGuardedOutput(blackboard, $"[Fact-Check]: {factCheckResult}");
+            blackboard.Set("LatestFactCheck", factCheckResult);
         }
     }
 }
