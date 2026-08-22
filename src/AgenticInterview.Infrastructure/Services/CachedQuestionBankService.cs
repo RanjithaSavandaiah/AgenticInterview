@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -31,7 +31,7 @@ public class CachedQuestionBankService : ICachedQuestionBankService
     private const string CacheKeyPrefix = "QuestionBank";
 
     /// <summary>
-    /// Cache duration — questions are static, so 30 minutes is safe.
+    /// Cache duration - questions are static, so 30 minutes is safe.
     /// </summary>
     private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(30);
 

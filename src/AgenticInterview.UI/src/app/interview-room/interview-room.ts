@@ -37,6 +37,15 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
   isInterviewReady = false;
   mediaStream: MediaStream | null = null;
 
+  private lastMalpracticeReport = 0;
+  private readonly MALPRACTICE_COOLDOWN_MS = 5000;
+  private speechDebounceTimer: any = null;
+  private accumulatedTranscript = '';
+  private readonly SPEECH_SILENCE_DELAY_MS = 2500;
+  private cachedFemaleVoice: SpeechSynthesisVoice | null = null;
+  private boundVisibilityHandler = this.handleVisibilityChange.bind(this);
+  private boundVoicesChangedHandler = () => this.resolveFemaleVoice();
+
   constructor() {
     // Sync local code with store on init
     this.store.setCandidateCode(this.code);
@@ -44,6 +53,17 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
     // Watch for new AI messages and speak them using TTS
     effect(() => {
       const messages = this.store.messages();
+      const status = this.store.status();
+
+      // If interview is terminated or completed, cancel speech immediately
+      if (status === 'Terminated' || status === 'Completed') {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis?.cancel?.();
+        }
+        this.store.setAgentSpeaking(false);
+        return;
+      }
+
       if (messages.length > this.previousMessageCount) {
         const newMessage = messages[messages.length - 1];
         
@@ -55,6 +75,32 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
       this.previousMessageCount = messages.length;
     });
 
+    // React immediately when session becomes Terminated or Completed
+    effect(() => {
+      const status = this.store.status();
+      if (status === 'Terminated' || status === 'Completed') {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          window.speechSynthesis?.cancel?.();
+        }
+        this.store.setAgentSpeaking(false);
+        this.isRecording = false;
+        if (this.speechDebounceTimer) {
+          clearTimeout(this.speechDebounceTimer);
+          this.speechDebounceTimer = null;
+        }
+        this.accumulatedTranscript = '';
+        if (this.recognition) {
+          try { this.recognition.stop(); } catch(e) {}
+        }
+        if (this.mediaStream) {
+          this.mediaStream.getTracks().forEach(track => track.stop());
+        }
+        if (this.faceDetectionInterval) {
+          clearInterval(this.faceDetectionInterval);
+        }
+      }
+    });
+
     // Sync microphone listening state with agent speaking state
     effect(() => {
       const agentIsSpeaking = this.store.isAgentSpeaking();
@@ -62,18 +108,29 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
         if (agentIsSpeaking) {
           // Pause candidate mic while agent talks
           this.isRecording = false;
+          if (this.speechDebounceTimer) {
+            clearTimeout(this.speechDebounceTimer);
+            this.speechDebounceTimer = null;
+          }
+          this.accumulatedTranscript = '';
           try { this.recognition.stop(); } catch(e) {}
         } else {
           // Resume candidate mic when agent finishes
-          this.isRecording = true;
-          try { this.recognition.start(); } catch(e) {}
+          if (this.store.status() !== 'Terminated' && this.store.status() !== 'Completed') {
+            this.isRecording = true;
+            try { this.recognition.start(); } catch(e) {}
+          }
         }
       }
     });
   }
 
   ngOnInit() {
-    document.addEventListener('visibilitychange', this.handleVisibilityChange.bind(this));
+    document.addEventListener('visibilitychange', this.boundVisibilityHandler);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      this.resolveFemaleVoice();
+      window.speechSynthesis.onvoiceschanged = this.boundVoicesChangedHandler;
+    }
   }
 
   ngAfterViewInit() {
@@ -119,6 +176,17 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnDestroy() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis?.cancel?.();
+      if (window.speechSynthesis.onvoiceschanged === this.boundVoicesChangedHandler) {
+        window.speechSynthesis.onvoiceschanged = null;
+      }
+    }
+    if (this.speechDebounceTimer) {
+      clearTimeout(this.speechDebounceTimer);
+      this.speechDebounceTimer = null;
+    }
+    this.accumulatedTranscript = '';
     if (this.recognition) {
       this.recognition.stop();
     }
@@ -128,7 +196,7 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
     if (this.faceDetectionInterval) {
       clearInterval(this.faceDetectionInterval);
     }
-    document.removeEventListener('visibilitychange', this.handleVisibilityChange.bind(this));
+    document.removeEventListener('visibilitychange', this.boundVisibilityHandler);
   }
 
   private async startFaceDetection() {
@@ -160,7 +228,7 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
             }
           }
         } catch (err) {
-          // Detection can fail on some frames — just skip silently
+          // Ignore intermittent detection frame failure
         }
       }, 3000); // Check every 3 seconds
     } catch (err) {
@@ -169,7 +237,8 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
   }
 
   setupSpeechRecognition() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    
     if (SpeechRecognition) {
       this.recognition = new SpeechRecognition();
       this.recognition.continuous = true;
@@ -177,17 +246,23 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
       this.recognition.lang = 'en-US';
 
       this.recognition.onresult = (event: any) => {
-        let interimTranscript = '';
-        let finalTranscript = '';
-
-        for (let i = event.resultIndex; i < event.results.length; i++) {
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
           const transcript = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscript += transcript;
-            this.store.submitAnswer(this.sessionId, finalTranscript);
-            console.log("Final Transcript:", finalTranscript);
-          } else {
-            interimTranscript += transcript;
+            const chunk = transcript.trim();
+            if (chunk) {
+              this.accumulatedTranscript = this.accumulatedTranscript 
+                ? `${this.accumulatedTranscript} ${chunk}`
+                : chunk;
+
+              // Reset silence debounce timer: wait for candidate to finish speaking
+              if (this.speechDebounceTimer) {
+                clearTimeout(this.speechDebounceTimer);
+              }
+              this.speechDebounceTimer = setTimeout(() => {
+                this.flushTranscript();
+              }, this.SPEECH_SILENCE_DELAY_MS);
+            }
           }
         }
       };
@@ -200,8 +275,8 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
       };
 
       this.recognition.onend = () => {
-        // Automatically restart if we aren't paused by the agent speaking
-        if (!this.store.isAgentSpeaking() && this.isInterviewReady && this.isRecording !== false) {
+        // Automatically restart if we aren't paused by the agent speaking and not terminated
+        if (!this.store.isAgentSpeaking() && this.isInterviewReady && this.isRecording !== false && this.store.status() !== 'Terminated') {
           try { this.recognition.start(); } catch(e) {}
         }
       };
@@ -210,20 +285,76 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
+  private flushTranscript() {
+    if (this.speechDebounceTimer) {
+      clearTimeout(this.speechDebounceTimer);
+      this.speechDebounceTimer = null;
+    }
+    const fullText = this.accumulatedTranscript.trim();
+    this.accumulatedTranscript = '';
+    
+    if (fullText && this.store.status() !== 'Terminated' && this.store.status() !== 'Completed') {
+      this.sendTextTranscript(fullText);
+    }
+  }
+
+  private sendTextTranscript(text: string) {
+    if (text.trim() && this.store.status() !== 'Terminated') {
+      this.store.submitAnswer(this.sessionId, text.trim());
+    }
+  }
+
+  private resolveFemaleVoice(): SpeechSynthesisVoice | null {
+    if (this.cachedFemaleVoice) return this.cachedFemaleVoice;
+
+    const voices = window.speechSynthesis?.getVoices?.() || [];
+    if (voices.length === 0) return null;
+
+    // Prioritize natural English FEMALE voices
+    const preferredFemale = voices.find((v: any) =>
+      v.lang?.startsWith('en') && (
+        /female|zira|jenny|aria|samantha|victoria|karen|susan|fiona|cora|olivia/i.test(v.name) ||
+        (/google/i.test(v.name) && !/male/i.test(v.name) && (/us english/i.test(v.name) || /uk english female/i.test(v.name)))
+      )
+    ) || voices.find((v: any) =>
+      v.lang?.startsWith('en') && /google/i.test(v.name) && !/male|david|mark|george/i.test(v.name)
+    ) || voices.find((v: any) =>
+      v.lang?.startsWith('en') && !/male|david|mark|george|richard|james/i.test(v.name)
+    ) || voices.find((v: any) =>
+      v.lang?.startsWith('en')
+    ) || voices[0] || null;
+
+    if (preferredFemale) {
+      this.cachedFemaleVoice = preferredFemale;
+    }
+    return preferredFemale;
+  }
+
   speakMessage(text: string) {
-    if (!('speechSynthesis' in window)) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (this.store.status() === 'Terminated' || this.store.status() === 'Completed') {
+      window.speechSynthesis?.cancel?.();
+      return;
+    }
+
+    // Cancel previous speaking to avoid queue build-up
+    window.speechSynthesis?.cancel?.();
 
     const utterance = new SpeechSynthesisUtterance(text);
-    
-    // Try to find a good English voice
-    const voices = window.speechSynthesis.getVoices();
-    const preferredVoice = voices.find((v: any) => v.lang.includes('en-') && v.name.includes('Google'));
-    if (preferredVoice) utterance.voice = preferredVoice;
+
+    // Use consistent female voice
+    const voice = this.resolveFemaleVoice();
+    if (voice) utterance.voice = voice;
 
     utterance.rate = 1.0;
     utterance.pitch = 1.0;
 
     utterance.onstart = () => {
+      if (this.store.status() === 'Terminated' || this.store.status() === 'Completed') {
+        window.speechSynthesis?.cancel?.();
+        this.store.setAgentSpeaking(false);
+        return;
+      }
       this.store.setAgentSpeaking(true);
     };
 
@@ -232,7 +363,6 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
     };
 
     utterance.onerror = (e) => {
-      console.error('SpeechSynthesis error', e);
       this.store.setAgentSpeaking(false);
     };
 
@@ -251,7 +381,7 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
     console.log("Submitting code for evaluation");
   }
 
-  // --- Proctoring & Malpractice Detection ---
+  // Proctoring & Malpractice Detection
 
   handleVisibilityChange() {
     if (document.visibilityState === 'hidden') {
@@ -275,6 +405,17 @@ export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
   }
 
   private reportMalpractice(type: string) {
+    if (this.store.status() === 'Terminated' || this.store.status() === 'Completed') {
+      return;
+    }
+
+    const now = Date.now();
+    // Debounce to prevent multiple strikes firing within milliseconds
+    if (now - this.lastMalpracticeReport < this.MALPRACTICE_COOLDOWN_MS) {
+      return;
+    }
+
+    this.lastMalpracticeReport = now;
     console.warn(`Malpractice detected: ${type}`);
     this.store.reportMalpractice(this.sessionId, type);
   }

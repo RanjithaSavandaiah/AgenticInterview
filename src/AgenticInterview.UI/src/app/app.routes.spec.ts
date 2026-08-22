@@ -27,9 +27,10 @@ describe('App Routes', () => {
         constructor(text?: string) { this.text = text ?? ''; }
       };
     }
-    if (!window.speechSynthesis) {
+    if (!window.speechSynthesis || !(window as any).speechSynthesis.cancel) {
       (window as any).speechSynthesis = {
         speak: vi.fn((utterance: any) => { utterance.onstart?.(); utterance.onend?.(); }),
+        cancel: vi.fn(),
         getVoices: () => []
       };
     }

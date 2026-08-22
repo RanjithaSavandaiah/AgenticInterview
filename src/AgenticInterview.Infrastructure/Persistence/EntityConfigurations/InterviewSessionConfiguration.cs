@@ -18,6 +18,12 @@ public class InterviewSessionConfiguration : IEntityTypeConfiguration<InterviewS
             configBuilder.Property(config => config.StartingDifficulty).HasColumnName("StartingDifficulty");
             configBuilder.Property(config => config.IsProctoringStrict).HasColumnName("IsProctoringStrict");
             configBuilder.Property(config => config.StrikeLimit).HasColumnName("StrikeLimit");
+            var questionTypesComparer = new Microsoft.EntityFrameworkCore.ChangeTracking.ValueComparer<System.Collections.Generic.List<AgenticInterview.Domain.Enums.InterviewQuestionType>>(
+                (c1, c2) => (c1 == null && c2 == null) || (c1 != null && c2 != null && c1.SequenceEqual(c2)),
+                c => c.Aggregate(0, (a, v) => HashCode.Combine(a, v.GetHashCode())),
+                c => c.ToList()
+            );
+
             configBuilder.Property(config => config.AllowedQuestionTypes)
                 .HasConversion(
                     questionTypes => string.Join(',', questionTypes.Select(type => type.ToString())),
@@ -25,7 +31,8 @@ public class InterviewSessionConfiguration : IEntityTypeConfiguration<InterviewS
                           .Select(typeName => Enum.Parse<AgenticInterview.Domain.Enums.InterviewQuestionType>(typeName))
                           .ToList()
                 )
-                .HasColumnName("AllowedQuestionTypes");
+                .Metadata.SetValueComparer(questionTypesComparer);
+            configBuilder.Property(config => config.AllowedQuestionTypes).HasColumnName("AllowedQuestionTypes");
         });
 
         builder.OwnsOne(session => session.DifficultyState, stateBuilder =>

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -16,14 +16,14 @@ namespace AgenticInterview.Api.ActionFilters;
 /// - Duplicate interview sessions from network retries
 /// - Duplicate code/answer submissions from double-clicks
 /// 
-/// Uses <see cref="IMemoryCache"/> — no external infrastructure required.
+/// Uses <see cref="IMemoryCache"/> - no external infrastructure required.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
 public class IdempotentAttribute : Attribute, IFilterFactory
 {
     /// <summary>
     /// How long to remember a processed idempotency key.
-    /// Default: 10 minutes — enough to cover retries without consuming too much memory.
+    /// Default: 10 minutes - enough to cover retries without consuming too much memory.
     /// </summary>
     public int CacheDurationSeconds { get; set; } = 600;
 
@@ -92,7 +92,7 @@ public class IdempotencyFilter : IAsyncActionFilter
                 return;
             }
 
-            // Not required — proceed without idempotency check
+            // Not required - proceed without idempotency check
             await next();
             return;
         }

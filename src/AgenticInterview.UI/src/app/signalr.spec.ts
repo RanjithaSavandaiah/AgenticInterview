@@ -22,7 +22,7 @@ describe('SignalrService', () => {
   });
 
   it('should not throw when sendUpdate is called without a connection', () => {
-    // sendUpdate checks hubConnection state — should be a no-op when not connected
+    // sendUpdate checks hubConnection state and is a no-op when disconnected
     expect(() => service.sendUpdate('session-1', 'test message')).not.toThrow();
   });
 

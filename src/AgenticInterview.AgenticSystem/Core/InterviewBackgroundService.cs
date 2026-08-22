@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Channels;
@@ -58,7 +58,7 @@ public class InterviewBackgroundService : BackgroundService
     {
         if (_runningSessions.TryRemove(sessionId, out var cts))
         {
-            // Cancel but do NOT dispose here — RunSessionAsync's finally block handles disposal.
+            // Cancel but do NOT dispose here - RunSessionAsync's finally block handles disposal.
             // Disposing here would cause ObjectDisposedException in the running task.
             cts.Cancel();
             _logger.LogInformation("Cancelled running interview session {SessionId}.", sessionId);
@@ -130,16 +130,16 @@ public class InterviewBackgroundService : BackgroundService
                     await orchestrator.RunFullInterviewAsync(blackboard, cancellationToken);
 
                     _logger.LogInformation("Interview orchestration completed for session {SessionId}.", sessionId);
-                    return; // Success — exit retry loop
+                    return; // Success - exit retry loop
                 }
                 catch (OperationCanceledException)
                 {
                     _logger.LogInformation("Interview session {SessionId} was cancelled.", sessionId);
-                    return; // Cancellation is intentional — don't retry
+                    return; // Cancellation is intentional - don't retry
                 }
                 catch (Exception ex) when (IsTransientError(ex) && attempt <= Common.AgenticConstants.MaxSessionRetries)
                 {
-                    // Transient error — retry with exponential backoff
+                    // Transient error - retry with exponential backoff
                     var backoffMs = Common.AgenticConstants.BaseSessionRetryDelayMs * (int)Math.Pow(2, attempt - 1);
                     _logger.LogWarning(ex,
                         "Transient failure in session {SessionId} on attempt {Attempt}/{MaxAttempts}. " +
@@ -155,7 +155,7 @@ public class InterviewBackgroundService : BackgroundService
                 }
                 catch (Exception ex)
                 {
-                    // Permanent/non-transient error or final attempt — give up
+                    // Permanent/non-transient error or final attempt - give up
                     _logger.LogError(ex, "Failed to run agentic loop for session {SessionId} (attempt {Attempt}). No more retries.",
                         sessionId, attempt);
 

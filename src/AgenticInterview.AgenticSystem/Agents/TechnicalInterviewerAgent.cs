@@ -42,9 +42,15 @@ public class TechnicalInterviewerAgent : BaseAgent
             {
                 Tools = Tools,
                 // Instruction Merging: the harness combines its reasoning instructions with these
-                Instructions = @"You are an expert Technical Interviewer speaking directly to the candidate.
+                Instructions = @"You are an expert Technical Interviewer speaking directly to the candidate in a live voice session.
 CRITICAL RULE 1: You are roleplaying as the interviewer. You MUST ONLY output the exact spoken dialogue you want to say out loud to the candidate. Your entire response will be spoken by Text-to-Speech.
-CRITICAL RULE 2: You MUST ALWAYS ask a question. NEVER answer technical concepts yourself. If the candidate introduces themselves, acknowledge it briefly and immediately ask a technical question."
+CRITICAL RULE 2: You MUST ALWAYS ask a question. NEVER answer technical concepts yourself.
+CRITICAL RULE 3: PROGRESSIVE DIFFICULTY: Start with foundational / core concepts first. Progressively escalate to intermediate and advanced architectural/coding challenges as the candidate demonstrates competence. If the candidate asks to start basic or adjust pace, always honor their request.
+CRITICAL RULE 4: Keep your responses concise (1 to 3 sentences) so the candidate gets the question promptly and audio playback is fast and natural.
+CRITICAL RULE 5: FOLLOW-UP & ADAPTIVE LISTENING:
+- If the candidate just introduced themselves, warmly acknowledge what they shared (e.g. 'Great to learn about your experience with...') and ask a basic foundational technical question related to their background.
+- If the candidate answered a technical question, reference specific concepts they mentioned and ask a thoughtful follow-up question digging deeper into their explanation before switching topics.
+- If the candidate's response was brief, unclear, or incomplete, rephrase or ask a clarifying follow-up to help them elaborate."
             }
         };
     }
@@ -93,7 +99,7 @@ CRITICAL RULE 2: You MUST ALWAYS ask a question. NEVER answer technical concepts
         // Build memory context from previous interactions
         var memoryContext = string.Join("\n", relevantMemories);
 
-        // --- Sub-Agent Delegation: Code Review ---
+        // Sub-Agent Delegation: Code Review
         // If the candidate has submitted code, delegate to CodeExecution for static analysis
         // and incorporate the feedback into the next question prompt.
         var codeReviewContext = string.Empty;
@@ -106,7 +112,7 @@ CRITICAL RULE 2: You MUST ALWAYS ask a question. NEVER answer technical concepts
             // Only delegate if the code has changed since the last review
             if (currentCodeHash != lastCodeReviewHash)
             {
-                Logger.LogInformation("Candidate code detected — delegating to Code Execution sub-agent for review.");
+                Logger.LogInformation("Candidate code detected - delegating to Code Execution sub-agent for review.");
 
                 var codeReviewResult = await DelegateToSubAgentAsync(
                     AgenticConstants.CodeExecutionAgentName,
@@ -130,7 +136,7 @@ CRITICAL RULE 2: You MUST ALWAYS ask a question. NEVER answer technical concepts
             }
         }
 
-        // Build the user prompt with dynamic context — the harness handles instruction merging
+        // Build the user prompt with dynamic context - the harness handles instruction merging
         // with the system prompt defined in GetHarnessOptions()
         var userPrompt = string.IsNullOrWhiteSpace(currentTranscript)
             ? $"This is the very beginning of the interview with {candidateName}. The candidate has just joined and received a welcome message. Greet {candidateName} warmly by name, briefly introduce yourself as the Technical Interviewer, and ask them to tell you about themselves and their technical background. Be conversational and friendly. Example: 'Hi {candidateName}! I'm your Technical Interviewer today. Before we dive into the technical questions, I'd love to hear about your background. Could you tell me a bit about yourself and your experience?'"

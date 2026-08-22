@@ -37,8 +37,10 @@ public static class DependencyInjection
 
         var geminiKey = configuration["AI:GeminiApiKey"] ?? string.Empty;
         var groqKey = configuration["AI:GroqApiKey"] ?? string.Empty;
+        var geminiModel = configuration["AI:GeminiModel"] ?? "gemini-2.5-flash";
+        var groqModel = configuration["AI:GroqModel"] ?? "openai/gpt-oss-120b";
         
-        services.AddAiChatClients(geminiKey, groqKey);
+        services.AddAiChatClients(geminiKey, groqKey, geminiModel, groqModel);
         services.AddAiEmbeddingGenerators(geminiKey);
         
         var vectorDbConnStr = configuration.GetConnectionString("VectorDbConnection") ?? "Data Source=vectorstore.db";

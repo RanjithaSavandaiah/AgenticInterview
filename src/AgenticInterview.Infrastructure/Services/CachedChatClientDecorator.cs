@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -17,7 +17,7 @@ namespace AgenticInterview.Infrastructure.Services;
 /// This protects free-tier API quotas (Gemini/Groq) by avoiding duplicate calls
 /// when the same prompt is retried (e.g., agent retry loops, network timeouts).
 /// 
-/// Uses the Decorator Pattern — wraps an inner <see cref="IChatClient"/> transparently.
+/// Uses the Decorator Pattern - wraps an inner <see cref="IChatClient"/> transparently.
 /// Cache entries have a short TTL (5 minutes) since interview context changes rapidly.
 /// </summary>
 public class CachedChatClientDecorator : IChatClient
@@ -27,7 +27,7 @@ public class CachedChatClientDecorator : IChatClient
     private readonly ILogger<CachedChatClientDecorator> _logger;
 
     /// <summary>
-    /// Short TTL — interview context is dynamic, so we only cache to deduplicate
+    /// Short TTL - interview context is dynamic, so we only cache to deduplicate
     /// rapid retries, not to serve stale responses.
     /// </summary>
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
@@ -79,7 +79,7 @@ public class CachedChatClientDecorator : IChatClient
         ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        // Streaming responses are not cached — they are consumed incrementally
+        // Streaming responses are not cached - they are consumed incrementally
         // and caching them would require buffering the entire stream, negating the benefit.
         return _innerClient.GetStreamingResponseAsync(chatMessages, options, cancellationToken);
     }

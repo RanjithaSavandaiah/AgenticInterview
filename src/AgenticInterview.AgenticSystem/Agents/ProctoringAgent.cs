@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using AgenticInterview.AgenticSystem.Common;
 using AgenticInterview.AgenticSystem.Guardrails;
@@ -49,7 +49,7 @@ public class ProctoringAgent : BaseAgent
             {
                 Tools = Tools
             },
-            // Lightweight compaction — truncate (drop oldest messages) instead of summarize
+            // Lightweight compaction - truncate (drop oldest messages) instead of summarize
             AIContextProviders = [new CompactionProvider(GetCompactionStrategy())]
         };
     }
@@ -85,7 +85,7 @@ public class ProctoringAgent : BaseAgent
         Logger.LogWarning("ProctoringAgent analyzing violation: {ViolationType}, Strike: {StrikeCount}", 
             pendingViolation, strikeCount);
 
-        // Build the prompt — the harness handles instruction merging and multi-turn tool calling
+        // Build the prompt - the harness handles instruction merging and multi-turn tool calling
         var userPrompt = @$"You are the Proctoring Agent for an AI interview system. Your session ID is '{blackboard.SessionId}'.
 A malpractice violation has just been detected:
 - Violation Type: {pendingViolation}
@@ -107,7 +107,7 @@ Transcript context (last 500 chars):
 
         try
         {
-            // Use the MAF Agent Harness — it orchestrates the multi-turn tool-calling loop
+            // Use the MAF Agent Harness - it orchestrates the multi-turn tool-calling loop
             // (call LLM → detect tool call → execute tool → feed result back → get final text)
             await HarnessAgent.RunAsync(userPrompt, cancellationToken: cancellationToken);
             Logger.LogInformation("ProctoringAgent completed agentic analysis for violation: {ViolationType}", pendingViolation);

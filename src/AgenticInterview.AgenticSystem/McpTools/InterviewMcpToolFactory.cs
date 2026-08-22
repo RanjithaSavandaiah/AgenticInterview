@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.AI;
@@ -31,7 +31,7 @@ public static class InterviewMcpToolFactory
     /// <summary>
     /// Creates only the tools that match the given skill IDs.
     /// Each agent should call this with the skill IDs from its agent card to receive
-    /// only the tools relevant to its role — reducing token waste and preventing
+    /// only the tools relevant to its role - reducing token waste and preventing
     /// cross-agent tool misuse (e.g., behavioral agent calling record_proctoring_event).
     /// </summary>
     public static IList<AITool> CreateToolsForSkills(
@@ -81,7 +81,7 @@ public static class InterviewMcpToolFactory
     }
 
     /// <summary>
-    /// Tool: evaluate_answer — Evaluates a candidate's answer against a rubric.
+    /// Tool: evaluate_answer - Evaluates a candidate's answer against a rubric.
     /// </summary>
     private static AITool CreateEvaluateAnswerTool(ILogger logger, IServiceProvider serviceProvider)
     {
@@ -108,7 +108,7 @@ public static class InterviewMcpToolFactory
     }
 
     /// <summary>
-    /// Tool: fetch_question — Retrieves the next question from the question bank.
+    /// Tool: fetch_question - Retrieves the next question from the question bank.
     /// </summary>
     private static AITool CreateFetchQuestionTool(ILogger logger, IServiceProvider serviceProvider)
     {
@@ -135,14 +135,14 @@ public static class InterviewMcpToolFactory
     }
 
     /// <summary>
-    /// Tool: record_proctoring_event — Logs a proctoring violation event.
+    /// Tool: record_proctoring_event - Logs a proctoring violation event.
     /// </summary>
     private static AITool CreateRecordProctoringEventTool(ILogger logger, IServiceProvider serviceProvider)
     {
         return AIFunctionFactory.Create(
             async (string sessionId, string eventType, string details) =>
             {
-                logger.LogWarning("MCP Tool 'record_proctoring_event': Session {SessionId} — {EventType} — {Details}", sessionId, eventType, details);
+                logger.LogWarning("MCP Tool 'record_proctoring_event': Session {SessionId} - {EventType} - {Details}", sessionId, eventType, details);
                 
                 if (Guid.TryParse(sessionId, out var parsedSessionId))
                 {
@@ -164,7 +164,7 @@ public static class InterviewMcpToolFactory
     }
 
     /// <summary>
-    /// Tool: submit_final_score — Submits the final evaluation score for the session.
+    /// Tool: submit_final_score - Submits the final evaluation score for the session.
     /// </summary>
     private static AITool CreateSubmitFinalScoreTool(ILogger logger, IServiceProvider serviceProvider)
     {
@@ -191,7 +191,7 @@ public static class InterviewMcpToolFactory
     }
 
     /// <summary>
-    /// Tool: search_web — Performs a web search to fact-check candidate claims.
+    /// Tool: search_web - Performs a web search to fact-check candidate claims.
     /// </summary>
     private static AITool CreateSearchWebTool(ILogger logger, IServiceProvider serviceProvider)
     {

@@ -5,6 +5,7 @@ using AgenticInterview.Api.Middleware;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.AspNetCore.RateLimiting;
@@ -123,8 +124,10 @@ builder.Services.AddCors(options =>
     options.AddPolicy("StrictCorsPolicy", policy =>
     {
         policy.WithOrigins(
-                "http://localhost:4200", "https://localhost:4200",  // Dev
-                "http://localhost:8080", "https://localhost:8080"   // Docker local
+                "http://localhost:4200", "https://localhost:4200",
+                "http://127.0.0.1:4200", "https://127.0.0.1:4200",  // Dev
+                "http://localhost:8080", "https://localhost:8080",
+                "http://127.0.0.1:8080", "https://127.0.0.1:8080"   // Docker local
               )
               .SetIsOriginAllowedToAllowWildcardSubdomains()
               .AllowAnyHeader()
@@ -156,7 +159,7 @@ var app = builder.Build();
 // Serilog request logging should be early in the pipeline to capture all requests
 app.UseSerilogRequestLogging();
 
-// Global exception handler — catches unhandled exceptions and returns structured errors
+// Global exception handler - catches unhandled exceptions and returns structured errors
 app.UseGlobalExceptionHandler();
 
 // Configure the HTTP request pipeline.
@@ -195,6 +198,59 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<AgenticInterview.Infrastructure.Persistence.ApplicationDbContext>();
     context.Database.EnsureCreated();
+
+    // Ensure Users table exists even when using existing SQLite database file
+    context.Database.ExecuteSqlRaw(@"
+        CREATE TABLE IF NOT EXISTS ""Users"" (
+            ""Id"" TEXT NOT NULL CONSTRAINT ""PK_Users"" PRIMARY KEY,
+            ""Email"" TEXT NOT NULL,
+            ""DisplayName"" TEXT NOT NULL,
+            ""PasswordHash"" TEXT NOT NULL,
+            ""Tier"" TEXT NOT NULL DEFAULT 'Free',
+            ""SubscriptionExpiresAt"" TEXT NULL,
+            ""InterviewsUsedToday"" INTEGER NOT NULL DEFAULT 0,
+            ""LastInterviewDate"" TEXT NOT NULL,
+            ""CreatedAtUtc"" TEXT NOT NULL,
+            ""ModifiedAtUtc"" TEXT NULL
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ""IX_Users_Email"" ON ""Users"" (""Email"");
+    ");
+
+    // Ensure UserId column exists on InterviewSessions without triggering DbCommand error logs
+    try
+    {
+        var connection = context.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open)
+        {
+            connection.Open();
+        }
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "PRAGMA table_info(\"InterviewSessions\");";
+        var hasUserId = false;
+        using (var reader = cmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                var colName = reader.GetString(1);
+                if (string.Equals(colName, "UserId", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasUserId = true;
+                    break;
+                }
+            }
+        }
+        if (!hasUserId)
+        {
+            using var alterCmd = connection.CreateCommand();
+            alterCmd.CommandText = "ALTER TABLE \"InterviewSessions\" ADD COLUMN \"UserId\" TEXT NULL;";
+            alterCmd.ExecuteNonQuery();
+        }
+    }
+    catch
+    {
+        // Safe fallback
+    }
+
     await AgenticInterview.Infrastructure.Data.QuestionBankSeeder.SeedAsync(context);
     await AgenticInterview.Infrastructure.DataSeeding.DemoDataSeeder.SeedDemoDataAsync(context);
 }

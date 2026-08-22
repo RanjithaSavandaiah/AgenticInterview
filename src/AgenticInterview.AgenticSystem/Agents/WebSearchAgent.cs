@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using AgenticInterview.AgenticSystem.Common;
 using AgenticInterview.AgenticSystem.Guardrails;
@@ -59,7 +59,7 @@ If no dubious claims are present, or no search is needed, output 'NO_SEARCH_NEED
 Transcript so far:
 {currentTranscript}";
 
-        // Use the MAF Agent Harness — it handles the multi-turn search_web tool call loop
+        // Use the MAF Agent Harness - it handles the multi-turn search_web tool call loop
         var response = await HarnessAgent.RunAsync(userPrompt, cancellationToken: cancellationToken);
         
         var factCheckResult = response.Text ?? string.Empty;

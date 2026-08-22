@@ -1,4 +1,4 @@
-using AgenticInterview.Domain.Entities;
+﻿using AgenticInterview.Domain.Entities;
 using AgenticInterview.Domain.Enums;
 using AgenticInterview.Domain.ValueObjects;
 using AgenticInterview.Infrastructure.Persistence;
@@ -8,7 +8,7 @@ namespace AgenticInterview.Infrastructure.DataSeeding;
 
 /// <summary>
 /// Seeds the database with sample candidate profiles and job descriptions
-/// for development and demo purposes. Idempotent — only inserts if no data exists.
+/// for development and demo purposes. Idempotent - only inserts if no data exists.
 /// </summary>
 public static class DemoDataSeeder
 {

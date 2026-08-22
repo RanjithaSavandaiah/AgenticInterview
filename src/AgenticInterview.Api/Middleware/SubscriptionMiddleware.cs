@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using AgenticInterview.Infrastructure.Persistence;
@@ -11,7 +11,7 @@ namespace AgenticInterview.Api.Middleware;
 
 /// <summary>
 /// Middleware that enforces subscription-based interview limits.
-/// Only intercepts interview-start endpoints — all other requests pass through.
+/// Only intercepts interview-start endpoints - all other requests pass through.
 /// Free-tier users are limited to <see cref="Domain.Entities.AppUser.FreeTierDailyLimit"/> interviews per day.
 /// </summary>
 public class SubscriptionMiddleware

@@ -51,7 +51,7 @@
             <div class="text">{{store.currentQuestion()}}</div>
           </div>
           
-          <div class="message" *ngFor="let msg of store.messages()" [ngClass]="msg.sourceAgent === 'System' ? 'candidate' : 'agent'">
+          <div class="message" *ngFor="let msg of store.messages()" [ngClass]="msg.sourceAgent === 'Candidate' ? 'candidate' : 'agent'">
             <div class="sender">{{msg.sourceAgent}}</div>
             <div class="text">{{msg.content}}</div>
           </div>

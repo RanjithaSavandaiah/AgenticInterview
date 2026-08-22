@@ -39,13 +39,13 @@ describe('HrDashboard', () => {
     store = TestBed.inject(InterviewStore);
   });
 
-  // --- Component Creation ---
+  // Component Creation
 
   it('should create the component', () => {
     expect(component).toBeTruthy();
   });
 
-  // --- Lifecycle ---
+  // Lifecycle
 
   describe('ngOnInit', () => {
     it('should start SignalR session on init', async () => {
@@ -55,7 +55,7 @@ describe('HrDashboard', () => {
     });
   });
 
-  // --- Template Rendering ---
+  // Template Rendering
 
   describe('template rendering', () => {
     it('should display HR Dashboard header', async () => {

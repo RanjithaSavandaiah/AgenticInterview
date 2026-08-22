@@ -12,18 +12,18 @@ public class InterviewMetrics : IDisposable
 {
     private readonly Meter _meter;
 
-    // --- Counters ---
+    // Counters
     public Counter<long> InterviewsStarted { get; }
     public Counter<long> InterviewsCompleted { get; }
     public Counter<long> ProctoringViolations { get; }
     public Counter<long> AgentInvocations { get; }
     public Counter<long> AiFallbacks { get; }
 
-    // --- Histograms ---
+    // Histograms
     public Histogram<double> AgentExecutionDuration { get; }
     public Histogram<double> ApiRequestDuration { get; }
 
-    // --- Activity Sources for Distributed Tracing ---
+    // Activity Sources for Distributed Tracing
     public static readonly ActivitySource ActivitySource = new("AgenticInterview");
 
     public InterviewMetrics(IMeterFactory meterFactory)

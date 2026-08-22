@@ -39,9 +39,7 @@ export class SetupInterviewComponent {
       // This catches lock issues early and gives a clear error message.
       source = await file.arrayBuffer();
     } catch {
-      // Eager read failed (file locked by Word, OneDrive, etc.).
-      // Fall back to storing the File reference — the browser will retry
-      // the OS-level read when FormData serialises the request body.
+      // Fallback to storing the File reference if eager read fails
       console.warn(
         `Eager read of "${file.name}" failed (file may be locked). ` +
         `Will attempt to read at upload time.`
@@ -97,7 +95,7 @@ export class SetupInterviewComponent {
       // Detect file-lock related failures and show actionable guidance
       if (msg === 'Failed to fetch' || msg.includes('ERR_ACCESS_DENIED') || msg.includes('NotReadableError')) {
         this.errorMessage.set(
-          `Cannot read the uploaded file — it is locked by another process. ` +
+          `Cannot read the uploaded file because it is locked by another process. ` +
           `Please fully close Microsoft Word (check the taskbar and system tray), ` +
           `then re-select the file and try again.`
         );

@@ -6,7 +6,7 @@ namespace AgenticInterview.AgenticSystem.Common;
 /// </summary>
 public static class AgenticConstants
 {
-    // --- Blackboard Keys ---
+    // Blackboard Keys
     public const string CurrentTranscriptKey = "CurrentTranscript";
     public const string CurrentQuestionKey = "CurrentQuestion";
     public const string CandidateCodeKey = "CurrentCodeSnapshot";
@@ -23,7 +23,7 @@ public static class AgenticConstants
     public const string PendingMalpracticeKey = "PendingMalpractice";
     public const string CurrentGoalIdKey = "CurrentGoalId";
 
-    // --- Agent Source Names (used in BlackboardMessage.SourceAgent) ---
+    // Agent Source Names (used in BlackboardMessage.SourceAgent)
     public const string TechnicalInterviewerName = "Technical Interviewer";
     public const string BehavioralInterviewerName = "Behavioral Interviewer";
     public const string CodeExecutionAgentName = "Code Execution";
@@ -35,18 +35,18 @@ public static class AgenticConstants
     public const string CandidateSourceName = "Candidate";
     public const string SystemSourceName = "SYSTEM";
 
-    // --- Protocol Identifiers ---
+    // Protocol Identifiers
     public const string McpProtocolVersion = "2025-03-26";
     public const string A2AProtocolVersion = "1.0";
     public const string AgUiProtocolVersion = "1.0";
 
-    // --- Limits ---
+    // Limits
     public const int MaxBlackboardMessages = 1000;
     public const int MaxAgentRetries = 3;
     public const int DefaultInterviewDurationMinutes = 60;
     public const int MaxProctoringStrikes = 3;
 
-    // --- Self-Correcting Loop Constants ---
+    // Self-Correcting Loop Constants
     /// <summary>
     /// Maximum number of self-correction attempts per agent per cycle (including initial attempt).
     /// Each correction attempt = 1 additional LLM call, so this bounds cost/latency.
@@ -71,7 +71,7 @@ public static class AgenticConstants
     /// </summary>
     public const int BaseSessionRetryDelayMs = 5000;
 
-    // --- Sub-Agent Delegation ---
+    // Sub-Agent Delegation
     /// <summary>
     /// Maximum nesting depth for sub-agent delegation.
     /// 0 = top-level agent, 1 = sub-agent. Prevents runaway LLM call chains.
@@ -84,14 +84,14 @@ public static class AgenticConstants
     /// </summary>
     public const int SubAgentTimeoutSeconds = 30;
 
-    // --- Self-Correcting Loop Blackboard Keys ---
+    // Self-Correcting Loop Blackboard Keys
     /// <summary>
     /// Blackboard key prefix for tracking how many orchestration cycles a goal has been active.
     /// Append the goal ID: e.g., "GoalCycleCount_goal-technical".
     /// </summary>
     public const string GoalCycleCountKeyPrefix = "GoalCycleCount_";
 
-    // --- Session Statuses ---
+    // Session Statuses
     public const string StatusCompleted = "Completed";
     public const string StatusTerminated = "Terminated";
     public const string StatusInProgress = "InProgress";

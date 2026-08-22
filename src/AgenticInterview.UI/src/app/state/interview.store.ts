@@ -85,15 +85,22 @@ export const InterviewStore = signalStore(
         switchMap((sessionId) => 
           http.get<any[]>(`/api/interview/${sessionId}/messages`).pipe(
             tap((messages) => {
-              messages.forEach(messageItem => {
-                patchState(store, (state) => ({
-                  messages: [...state.messages, {
-                    sourceAgent: messageItem.sourceAgent || 'System',
-                    type: 'SystemMessage',
-                    content: messageItem.content,
-                    timestamp: messageItem.timestamp || new Date().toISOString()
-                  } as InterviewMessage]
-                }));
+              patchState(store, (state) => {
+                const current = [...state.messages];
+                messages.forEach(messageItem => {
+                  const agent = messageItem.sourceAgent || 'System';
+                  const content = messageItem.content;
+                  const alreadyPresent = current.some(m => m.sourceAgent === agent && m.content === content);
+                  if (!alreadyPresent) {
+                    current.push({
+                      sourceAgent: agent,
+                      type: 'SystemMessage',
+                      content: content,
+                      timestamp: messageItem.timestamp || new Date().toISOString()
+                    } as InterviewMessage);
+                  }
+                });
+                return { messages: current };
               });
             })
           )
@@ -123,7 +130,13 @@ export const InterviewStore = signalStore(
     },
 
     addMessage(message: InterviewMessage): void {
-      patchState(store, (state) => ({ messages: [...state.messages, message] }));
+      patchState(store, (state) => {
+        const last = state.messages[state.messages.length - 1];
+        if (last && last.sourceAgent === message.sourceAgent && last.content === message.content) {
+          return state; // Ignore immediate exact duplicate
+        }
+        return { messages: [...state.messages, message] };
+      });
     },
     
     setStatus(status: string): void {

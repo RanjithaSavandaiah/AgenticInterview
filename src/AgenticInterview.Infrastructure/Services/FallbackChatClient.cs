@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -59,7 +59,7 @@ public class FallbackChatClient : IChatClient
             }
         }
 
-        // All retries exhausted or non-429 error — use fallback
+        // All retries exhausted or non-429 error - use fallback
         _logger.LogWarning("Primary ChatClient exhausted retries. Falling back to secondary client.");
         _metrics.AiFallbacks.Add(1);
         return await _fallbackClient.GetResponseAsync(chatMessages, options, cancellationToken);

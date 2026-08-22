@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using AgenticInterview.AgenticSystem.Agents;
 using AgenticInterview.AgenticSystem.AgentCards;
 using AgenticInterview.AgenticSystem.Core;
@@ -15,22 +15,22 @@ public static class DependencyInjection
         // Register the Orchestrator
         services.AddScoped<InterviewOrchestrator>();
 
-        // Register the Card Registry (singleton — cards are static metadata)
+        // Register the Card Registry (singleton - cards are static metadata)
         services.AddSingleton<AgentCardRegistry>(sp => AgentCardRegistry.CreateDefault());
 
-        // Register Guardrails (singleton — stateless validation logic)
+        // Register Guardrails (singleton - stateless validation logic)
         services.AddSingleton<AgentGuardrails>();
 
-        // Register the Tool Resolver (singleton — maps agent card skills to MCP tools)
+        // Register the Tool Resolver (singleton - maps agent card skills to MCP tools)
         services.AddSingleton<AgentToolResolver>();
 
-        // Register the Sub-Agent Delegator (scoped — needs access to the DI scope to resolve agents)
+        // Register the Sub-Agent Delegator (scoped - needs access to the DI scope to resolve agents)
         services.AddScoped<SubAgentDelegator>();
 
-        // Register the Blackboard Manager (singleton — manages per-session blackboard lifecycle)
+        // Register the Blackboard Manager (singleton - manages per-session blackboard lifecycle)
         services.AddSingleton<BlackboardManager>();
 
-        // Register the Conversation Memory Store (singleton — in-memory cross-agent context)
+        // Register the Conversation Memory Store (singleton - in-memory cross-agent context)
         // This supplements the MAF FileAccessProvider with cross-agent memory retrieval.
         services.AddSingleton<IConversationMemoryStore, ConversationMemoryStore>();
 

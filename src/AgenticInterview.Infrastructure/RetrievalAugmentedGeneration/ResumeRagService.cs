@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -18,7 +18,7 @@ namespace AgenticInterview.Infrastructure.RetrievalAugmentedGeneration;
 /// - <b>Search</b>: Generates a query embedding → performs cosine similarity search via sqlite-vec.
 /// 
 /// The agentic orchestration layer (MAF TextSearchProvider with OnDemandFunctionCalling)
-/// is unchanged — agents still decide when/what to search via the search_candidate_resume tool.
+/// is unchanged - agents still decide when/what to search via the search_candidate_resume tool.
 /// </summary>
 public class ResumeRagService : IResumeRagService
 {
@@ -39,7 +39,7 @@ public class ResumeRagService : IResumeRagService
 
     /// <summary>
     /// Ensures the vector store collection exists before first use.
-    /// Idempotent — safe to call multiple times.
+    /// Idempotent - safe to call multiple times.
     /// </summary>
     private async Task EnsureCollectionCreatedAsync(CancellationToken cancellationToken)
     {

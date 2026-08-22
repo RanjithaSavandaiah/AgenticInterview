@@ -1,4 +1,4 @@
-using System.Threading;
+﻿using System.Threading;
 using System.Threading.Tasks;
 using AgenticInterview.AgenticSystem.Common;
 using AgenticInterview.AgenticSystem.Guardrails;
@@ -30,7 +30,7 @@ public class HrObserverAgent : BaseAgent
 
     /// <summary>
     /// Override harness options with a smaller context window.
-    /// The HR Observer only generates short summaries — it doesn't need 128K tokens of reasoning capacity.
+    /// The HR Observer only generates short summaries - it doesn't need 128K tokens of reasoning capacity.
     /// This is a deliberate model-cascading / token optimization decision.
     /// </summary>
     protected override ChatClientAgentOptions GetAgentOptions()
@@ -55,7 +55,7 @@ You have access to tools. If you decide to use a tool, ensure you provide all re
 
     /// <summary>
     /// Override compaction with a much smaller 16K context window.
-    /// The HR observer only needs a summary of the full transcript — not deep reasoning.
+    /// The HR observer only needs a summary of the full transcript - not deep reasoning.
     /// Using ContextWindowCompactionStrategy with a small window means tool results are
     /// evicted at ~8K and hard truncation kicks in at ~12.8K tokens.
     /// </summary>
@@ -100,7 +100,7 @@ You have access to tools. If you decide to use a tool, ensure you provide all re
                     ? userPrompt
                     : $"{userPrompt}\n\n--- CORRECTION REQUIRED ---\n{ctx.CorrectiveFeedback}";
 
-                // Use the MAF Agent Harness — instruction merging handles the system prompt,
+                // Use the MAF Agent Harness - instruction merging handles the system prompt,
                 // context compaction handles transcript overflow automatically
                 var response = await HarnessAgent.RunAsync(prompt, cancellationToken: cancellationToken);
                 return response.Text?.Trim() ?? string.Empty;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -138,7 +138,7 @@ public abstract class BaseAgent : IAgent
         // Wire up MAF's TextSearchProvider for candidate resume RAG.
         // This replaces the manual search_resume_context MCP tool with the framework's
         // built-in RAG pipeline. Uses OnDemandFunctionCalling so the model decides when
-        // to search — the provider exposes a "search_candidate_resume" tool automatically.
+        // to search - the provider exposes a "search_candidate_resume" tool automatically.
         var searchProvider = GetTextSearchProvider();
         if (searchProvider != null)
         {
@@ -163,7 +163,7 @@ public abstract class BaseAgent : IAgent
     ///
     /// The provider uses <see cref="TextSearchProviderOptions.TextSearchBehavior.OnDemandFunctionCalling"/>
     /// mode, which exposes a "search_candidate_resume" function tool that the model can invoke
-    /// when it needs candidate context — replacing the manual search_resume_context MCP tool.
+    /// when it needs candidate context - replacing the manual search_resume_context MCP tool.
     /// </summary>
     protected virtual TextSearchProvider? GetTextSearchProvider()
     {
@@ -197,10 +197,10 @@ public abstract class BaseAgent : IAgent
     /// this to customize when and how compaction occurs.
     /// 
     /// Default: <see cref="ContextWindowCompactionStrategy"/> with a 128K token context window
-    /// and 4K max output tokens. This all-in-one strategy handles:
-    /// - <b>Tool result eviction</b> at 50% capacity (~62K tokens) — collapses verbose tool
+    /// and 4K max output tokens. This all in one strategy handles:
+    /// - <b>Tool result eviction</b> at 50% capacity (~62K tokens) collapses verbose tool
     ///   call/result pairs into concise summaries
-    /// - <b>Hard truncation</b> at 80% capacity (~99K tokens) — removes oldest non-system
+    /// - <b>Hard truncation</b> at 80% capacity (~99K tokens), removes oldest non system
     ///   message groups as a fail-safe
     /// </summary>
     protected virtual CompactionStrategy GetCompactionStrategy()
@@ -212,12 +212,12 @@ public abstract class BaseAgent : IAgent
     }
 
     /// <summary>
-    /// Returns the file store for session-scoped file memory. Concrete agents can override
+    /// Returns the file store for session scoped file memory. Concrete agents can override
     /// this to customize the storage location. Returns null to disable file access.
     /// </summary>
     protected virtual AgentFileStore? GetFileStore()
     {
-        return null; // Disabled by default; agents opt-in by overriding
+        return null; // Disabled by default, agents opt in by overriding
     }
 
     /// <summary>
@@ -342,7 +342,7 @@ public abstract class BaseAgent : IAgent
             Logger,
             cancellationToken);
 
-        // Post the final output (may still be invalid if all retries exhausted — PostGuardedOutput handles that)
+        // Post the final output (may still be invalid if all retries exhausted - PostGuardedOutput handles that)
         PostGuardedOutput(blackboard, finalOutput);
     }
 

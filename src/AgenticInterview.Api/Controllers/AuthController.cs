@@ -30,19 +30,20 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+        if (request == null || string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             return BadRequest(new { Detail = "Email and password are required." });
 
         if (request.Password.Length < 6)
             return BadRequest(new { Detail = "Password must be at least 6 characters." });
 
-        var existingUser = await _db.Users.FirstOrDefaultAsync(user => user.Email == request.Email.Trim().ToLowerInvariant());
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var existingUser = await _db.Users.FirstOrDefaultAsync(user => user.Email == normalizedEmail);
         if (existingUser != null)
             return Conflict(new { Detail = "An account with this email already exists." });
 
         var user = new AppUser(
-            email: request.Email.Trim().ToLowerInvariant(),
-            displayName: request.DisplayName ?? request.Email.Split('@')[0],
+            email: normalizedEmail,
+            displayName: !string.IsNullOrWhiteSpace(request.DisplayName) ? request.DisplayName.Trim() : normalizedEmail.Split('@')[0],
             passwordHash: PasswordHasher.HashPassword(request.Password)
         );
 
@@ -61,10 +62,11 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+        if (request == null || string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             return BadRequest(new { Detail = "Email and password are required." });
 
-        var user = await _db.Users.FirstOrDefaultAsync(userAccount => userAccount.Email == request.Email.Trim().ToLowerInvariant());
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var user = await _db.Users.FirstOrDefaultAsync(userAccount => userAccount.Email == normalizedEmail);
         if (user == null || !PasswordHasher.VerifyPassword(request.Password, user.PasswordHash))
             return Unauthorized(new { Detail = "Invalid email or password." });
 

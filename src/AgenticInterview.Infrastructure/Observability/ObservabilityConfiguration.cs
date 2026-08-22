@@ -51,7 +51,7 @@ public static class ObservabilityConfiguration
 
         var enableConsoleExporter = configuration.GetValue<bool>("Observability:EnableConsoleExporter", true);
 
-        // --- Tracing ---
+        // Tracing
         services.AddOpenTelemetry()
             .WithTracing(tracing =>
             {
@@ -78,7 +78,7 @@ public static class ObservabilityConfiguration
                     tracing.AddConsoleExporter();
                 }
             })
-            // --- Metrics ---
+            // Metrics
             .WithMetrics(metrics =>
             {
                 metrics.SetResourceBuilder(resourceBuilder);

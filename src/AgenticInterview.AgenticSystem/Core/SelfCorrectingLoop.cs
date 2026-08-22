@@ -1,4 +1,4 @@
-using AgenticInterview.AgenticSystem.Common;
+﻿using AgenticInterview.AgenticSystem.Common;
 using Microsoft.Extensions.Logging;
 
 namespace AgenticInterview.AgenticSystem.Core;
@@ -81,7 +81,7 @@ public static class SelfCorrectingLoop
             }
             catch (Exception ex)
             {
-                // Action itself threw — treat as a validation failure
+                // Action itself threw - treat as a validation failure
                 logger.LogWarning(ex,
                     "Self-correcting loop action threw on attempt {Attempt}/{MaxAttempts} for agent {AgentName} in session {SessionId}.",
                     attempt, options.MaxAttempts, options.AgentName, options.SessionId);
@@ -118,7 +118,7 @@ public static class SelfCorrectingLoop
                 return lastResult;
             }
 
-            // Validation failed — diagnose and prepare corrective feedback
+            // Validation failed - diagnose and prepare corrective feedback
             var failureReason = validationResult.FailureReason ?? "Unknown validation failure";
             previousErrors.Add(failureReason);
 
@@ -138,7 +138,7 @@ public static class SelfCorrectingLoop
             }
         }
 
-        // All retries exhausted — return the last result as best-effort
+        // All retries exhausted - return the last result as best-effort
         AgentMetrics.SelfCorrectionExhausted.Add(1,
             new KeyValuePair<string, object?>("agent.name", options.AgentName));
 

@@ -34,12 +34,13 @@ describe('InterviewRoom', () => {
         constructor(text?: string) { this.text = text ?? ''; }
       };
     }
-    if (!window.speechSynthesis) {
+    if (!window.speechSynthesis || !(window as any).speechSynthesis.cancel) {
       (window as any).speechSynthesis = {
         speak: vi.fn((utterance: any) => {
           utterance.onstart?.();
           utterance.onend?.();
         }),
+        cancel: vi.fn(),
         getVoices: () => []
       };
     }
@@ -74,7 +75,7 @@ describe('InterviewRoom', () => {
     store = TestBed.inject(InterviewStore);
   });
 
-  // --- Component Creation ---
+  // Component Creation
 
   it('should create the component', () => {
     expect(component).toBeTruthy();
@@ -84,7 +85,7 @@ describe('InterviewRoom', () => {
     expect(component.sessionId).toBe('test-session-abc');
   });
 
-  // --- Initial State ---
+  // Initial State
 
   describe('initial state', () => {
     it('should NOT be recording initially', () => {
@@ -114,7 +115,7 @@ describe('InterviewRoom', () => {
     });
   });
 
-  // --- Permission Overlay (Template rendering) ---
+  // Permission Overlay (Template rendering)
 
   describe('permission overlay', () => {
     it('should show permission overlay when interview is not ready', async () => {
@@ -143,7 +144,7 @@ describe('InterviewRoom', () => {
     });
   });
 
-  // --- Text Input ---
+  // Text Input
 
   describe('sendText', () => {
     it('should submit trimmed text to the store', () => {
@@ -168,7 +169,7 @@ describe('InterviewRoom', () => {
     });
   });
 
-  // --- Code Evaluation ---
+  // Code Evaluation
 
   describe('evaluateCode', () => {
     it('should submit code to the store', () => {
@@ -179,7 +180,7 @@ describe('InterviewRoom', () => {
     });
   });
 
-  // --- Malpractice Detection ---
+  // Malpractice Detection
 
   describe('proctoring', () => {
     it('should report TAB_SWITCH on visibility change to hidden', () => {
@@ -205,7 +206,7 @@ describe('InterviewRoom', () => {
 
     it('should report COPY_ATTEMPT on copy event', () => {
       const spy = vi.spyOn(store, 'reportMalpractice');
-      // ClipboardEvent is not available in jsdom — cast a plain Event
+      // ClipboardEvent not available in jsdom, cast as plain Event
       component.onCopy(new Event('copy') as ClipboardEvent);
       expect(spy).toHaveBeenCalledWith('test-session-abc', 'COPY_ATTEMPT');
     });
@@ -217,7 +218,7 @@ describe('InterviewRoom', () => {
     });
   });
 
-  // --- Terminated State ---
+  // Terminated State
 
   describe('terminated interview', () => {
     it('should show termination overlay when status is Terminated', async () => {
@@ -238,7 +239,7 @@ describe('InterviewRoom', () => {
     });
   });
 
-  // --- Cleanup ---
+  // Cleanup
 
   describe('ngOnDestroy', () => {
     it('should stop media stream tracks on destroy', () => {
@@ -256,7 +257,7 @@ describe('InterviewRoom', () => {
     });
   });
 
-  // --- TTS (speakMessage) ---
+  // TTS (speakMessage)
 
   describe('speakMessage', () => {
     it('should not throw when speechSynthesis is unavailable', () => {
@@ -267,7 +268,7 @@ describe('InterviewRoom', () => {
     });
   });
 
-  // --- Template Rendering ---
+  // Template Rendering
 
   describe('template rendering', () => {
     it('should show AI avatar section', async () => {

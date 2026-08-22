@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using MediatR;
@@ -21,7 +21,7 @@ public class InterviewController : ControllerBase
     }
 
     /// <summary>
-    /// Starts a new interview session. Idempotent — duplicate requests with the same
+    /// Starts a new interview session. Idempotent - duplicate requests with the same
     /// idempotency key return the original session ID without creating a duplicate.
     /// </summary>
     [HttpPost("start")]
@@ -68,7 +68,7 @@ public class InterviewController : ControllerBase
     }
 
     /// <summary>
-    /// Reports a proctoring incident. Idempotent — prevents double-counting strikes
+    /// Reports a proctoring incident. Idempotent - prevents double-counting strikes
     /// which could unfairly terminate a candidate's session.
     /// </summary>
     [HttpPost("{sessionId}/proctoring-incident")]

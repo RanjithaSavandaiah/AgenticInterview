@@ -39,7 +39,7 @@ describe('InterviewStore', () => {
     httpTesting.verify(); // Ensure no unexpected HTTP calls
   });
 
-  // --- Initial State ---
+  // Initial State
 
   describe('initial state', () => {
     it('should start with NotStarted status', () => {
@@ -75,7 +75,7 @@ describe('InterviewStore', () => {
     });
   });
 
-  // --- Session Management ---
+  // Session Management
 
   describe('startSession', () => {
     it('should set isConnecting during connection', async () => {
@@ -101,7 +101,7 @@ describe('InterviewStore', () => {
     });
   });
 
-  // --- State Mutations ---
+  // State Mutations
 
   describe('setCandidateCode', () => {
     it('should update candidate code', () => {
@@ -159,7 +159,7 @@ describe('InterviewStore', () => {
     });
   });
 
-  // --- SignalR Communication ---
+  // SignalR Communication
 
   describe('submitAnswer', () => {
     it('should send transcript via SignalR', () => {
@@ -202,7 +202,7 @@ describe('InterviewStore', () => {
     });
   });
 
-  // --- HTTP Fetching ---
+  // HTTP Fetching
 
   describe('fetchSessionStatus', () => {
     it('should update store with session status from API', () => {
@@ -255,7 +255,7 @@ describe('InterviewStore', () => {
     });
   });
 
-  // --- SignalR Real-time Updates ---
+  // SignalR Real-time Updates
 
   describe('SignalR interviewUpdates$ hook', () => {
     it('should parse JSON message and add to messages', () => {
@@ -309,7 +309,7 @@ describe('InterviewStore', () => {
     });
   });
 
-  // --- Extended Store Coverage ---
+  // Extended Store Coverage
 
   describe('extended store operations', () => {
     it('should reset isConnecting if startConnection fails', async () => {

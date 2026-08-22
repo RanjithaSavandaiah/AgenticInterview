@@ -1,8 +1,8 @@
-namespace AgenticInterview.Infrastructure.Security;
+﻿namespace AgenticInterview.Infrastructure.Security;
 
 /// <summary>
 /// BCrypt-based password hashing service. 
-/// Uses BCrypt.Net-Next — no external auth service required (zero cost).
+/// Uses BCrypt.Net-Next - no external auth service required (zero cost).
 /// </summary>
 public static class PasswordHasher
 {

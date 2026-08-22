@@ -53,7 +53,7 @@ public static class AgentMetrics
     public static readonly Counter<long> AiFallbacks =
         Meter.CreateCounter<long>("ai.fallbacks", "events", "Total AI fallback activations");
 
-    // --- Self-Correcting Loop Metrics ---
+    // Self-Correcting Loop Metrics
 
     /// <summary>
     /// Total number of self-correction loop iterations across all agents.
@@ -76,7 +76,7 @@ public static class AgentMetrics
     public static readonly Counter<long> SelfCorrectionExhausted =
         Meter.CreateCounter<long>("agent.self_correction.exhausted", "exhaustions", "Self-correction loops that exhausted all retries");
 
-    // --- Sub-Agent Delegation Metrics ---
+    // Sub-Agent Delegation Metrics
 
     /// <summary>
     /// Total number of sub-agent delegations. Tagged with parent.name and sub.name

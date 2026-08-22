@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -89,7 +89,7 @@ Transcript:
                 {
                     return AgenticInterview.AgenticSystem.Core.SelfCorrectionValidationResult.Invalid(
                         "You output scores as plain text instead of calling the 'submit_final_score' tool. " +
-                        "You MUST call the tool — do NOT write scores in your response text.");
+                        "You MUST call the tool - do NOT write scores in your response text.");
                 }
 
                 return AgenticInterview.AgenticSystem.Core.SelfCorrectionValidationResult.Valid();

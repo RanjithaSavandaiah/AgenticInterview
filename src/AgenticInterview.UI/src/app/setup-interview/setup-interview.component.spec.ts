@@ -23,13 +23,13 @@ describe('SetupInterviewComponent', () => {
     fixture.detectChanges();
   });
 
-  // --- Component Creation ---
+  // Component Creation
 
   it('should create the component', () => {
     expect(component).toBeTruthy();
   });
 
-  // --- Initial State ---
+  // Initial State
 
   describe('initial state', () => {
     it('should have null resume file', () => {
@@ -49,7 +49,7 @@ describe('SetupInterviewComponent', () => {
     });
   });
 
-  // --- File Selection ---
+  // File Selection
 
   describe('onFileSelected', () => {
     it('should set resume file when type is resume', async () => {
@@ -96,7 +96,7 @@ describe('SetupInterviewComponent', () => {
     });
   });
 
-  // --- Form Validation ---
+  // Form Validation
 
   describe('startInterview validation', () => {
     it('should show error when resume is missing', async () => {
@@ -123,7 +123,7 @@ describe('SetupInterviewComponent', () => {
     });
   });
 
-  // --- Upload Flow ---
+  // Upload Flow
 
   describe('startInterview upload', () => {
     beforeEach(async () => {
@@ -216,7 +216,7 @@ describe('SetupInterviewComponent', () => {
     });
   });
 
-  // --- Template Rendering ---
+  // Template Rendering
 
   describe('template rendering', () => {
     it('should show setup title', async () => {
@@ -309,7 +309,7 @@ describe('SetupInterviewComponent', () => {
     });
   });
 
-  // --- toBlob helper ---
+  // toBlob helper
 
   describe('toBlob', () => {
     it('should convert ArrayBuffer to Blob', () => {

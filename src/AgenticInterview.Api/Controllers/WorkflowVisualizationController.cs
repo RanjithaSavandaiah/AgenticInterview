@@ -1,4 +1,4 @@
-using AgenticInterview.AgenticSystem.Workflows;
+﻿using AgenticInterview.AgenticSystem.Workflows;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AgenticInterview.Api.Controllers;
@@ -7,7 +7,7 @@ namespace AgenticInterview.Api.Controllers;
 [Route("api/[controller]")]
 public class WorkflowVisualizationController : ControllerBase
 {
-    // Graph topology is immutable — cache once to avoid per-request allocation
+    // Graph topology is immutable - cache once to avoid per-request allocation
     private static readonly InterviewWorkflowGraph _graph = new();
 
     /// <summary>

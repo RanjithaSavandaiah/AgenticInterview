@@ -15,7 +15,7 @@ namespace AgenticInterview.AgenticSystem.Core;
 /// <summary>
 /// The core delegation engine for sub-agent execution.
 /// Allows a parent agent to delegate a sub-task to a child agent, receive the result,
-/// and incorporate it into its own reasoning — all within a single orchestration cycle.
+/// and incorporate it into its own reasoning - all within a single orchestration cycle.
 ///
 /// Enforces:
 /// - <b>Depth guard</b>: prevents sub-agents from spawning their own sub-agents beyond <see cref="AgenticConstants.MaxSubAgentDepth"/>
@@ -64,7 +64,7 @@ public class SubAgentDelegator
         var currentDepth = parentContext?.CurrentDepth ?? 0;
         var maxDepth = parentContext?.MaxDepth ?? AgenticConstants.MaxSubAgentDepth;
 
-        // --- Depth Guard ---
+        // Depth Guard
         if (currentDepth >= maxDepth)
         {
             _logger.LogWarning(
@@ -78,7 +78,7 @@ public class SubAgentDelegator
                 0);
         }
 
-        // --- Card Guard ---
+        // Card Guard
         var parentCard = _agentCardRegistry.GetAll()
             .FirstOrDefault(card => card.Name == parentAgentName);
 
@@ -105,7 +105,7 @@ public class SubAgentDelegator
             }
         }
 
-        // --- Resolve the target agent ---
+        // Resolve the target agent
         var agents = _serviceProvider.GetServices<IAgent>();
         var targetAgent = agents.FirstOrDefault(agent =>
             string.Equals(agent.Name, targetAgentName, StringComparison.OrdinalIgnoreCase));
@@ -124,7 +124,7 @@ public class SubAgentDelegator
                 0);
         }
 
-        // --- Execute with timeout and tracing ---
+        // Execute with timeout and tracing
         _logger.LogInformation(
             "Delegating sub-task from '{ParentAgent}' to '{TargetAgent}' (depth {Depth}/{MaxDepth}): {Task}",
             parentAgentName, targetAgentName, currentDepth + 1, maxDepth,

@@ -93,8 +93,8 @@ public class InterviewOrchestrator
         }
         else
         {
-            // Fallback: no active goal or no executor — run all agents
-            _logger.LogInformation("No active phase — running all agents (fallback mode).");
+            // Fallback: no active goal or no executor - run all agents
+            _logger.LogInformation("No active phase - running all agents (fallback mode).");
             var fallbackExecutor = new PhaseExecutor(
                 "Fallback",
                 _agents.Select(agent => agent.Name).ToList(),
@@ -202,7 +202,7 @@ public class InterviewOrchestrator
     {
         if (currentGoal == null) return;
 
-        // --- Goal Stall Detection ---
+        // Goal Stall Detection
         // Track how many cycles this goal has been active
         var cycleCountKey = $"{AgenticConstants.GoalCycleCountKeyPrefix}{currentGoal.Id}";
         var currentCycleCount = blackboard.Get<int>(cycleCountKey);
