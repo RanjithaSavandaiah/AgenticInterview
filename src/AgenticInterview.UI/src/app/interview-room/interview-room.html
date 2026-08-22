@@ -1,6 +1,11 @@
 <div class="interview-container">
   <header class="glass header">
-    <div class="logo">Agentic Interview</div>
+    <div class="logo">
+      <span class="logo-icon-wrapper">
+        <app-icon name="logo" size="18" class="brand-logo-icon"></app-icon>
+      </span>
+      <span>Agentic Interview</span>
+    </div>
     <div class="status">
       <span class="recording-dot"></span> {{ store.status() === 'InProgress' ? 'Live Interview' : store.status() }}
       <span class="timer" *ngIf="store.status() === 'InProgress'">{{ store.candidateName() }}</span>
@@ -13,8 +18,14 @@
   <main class="content">
     <div class="editor-pane glass">
       <div class="pane-header">
-        <span>solution.cs</span>
-        <button class="run-btn" (click)="evaluateCode()">Submit & Evaluate</button>
+        <span class="pane-title">
+          <app-icon name="code" size="16" class="pane-icon"></app-icon>
+          <span>solution.cs</span>
+        </span>
+        <button class="run-btn" (click)="evaluateCode()">
+          <app-icon name="terminal" size="14"></app-icon>
+          <span>Submit & Evaluate</span>
+        </button>
       </div>
       <ngx-monaco-editor [options]="editorOptions" [ngModel]="store.candidateCode()" (ngModelChange)="store.setCandidateCode($event)" class="monaco-container"></ngx-monaco-editor>
     </div>

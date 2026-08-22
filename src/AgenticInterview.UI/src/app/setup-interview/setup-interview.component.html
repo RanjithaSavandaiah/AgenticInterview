@@ -8,8 +8,14 @@
     
     <!-- Interview remaining counter -->
     <div class="remaining-badge" *ngIf="auth.isFreeUser()">
-      🎯 {{ auth.user()?.remainingInterviewsToday }} of 3 free interviews remaining today
-      <a routerLink="/pricing" class="upgrade-link">Upgrade for unlimited →</a>
+      <div class="remaining-info">
+        <app-icon name="zap" size="16" class="remaining-icon"></app-icon>
+        <span>{{ auth.user()?.remainingInterviewsToday }} of 3 free interviews remaining today</span>
+      </div>
+      <a routerLink="/pricing" class="upgrade-link">
+        <span>Upgrade for unlimited</span>
+        <app-icon name="arrow-right" size="14"></app-icon>
+      </a>
     </div>
 
     <div class="error-message" *ngIf="errorMessage()">
@@ -22,7 +28,7 @@
         <p>Upload a PDF or Word document containing your resume.</p>
         <input type="file" id="resumeUpload" (change)="onFileSelected($event, 'resume')" accept=".pdf,.doc,.docx,.txt" class="file-input" />
         <label for="resumeUpload" class="file-label">
-          <span class="icon">📄</span>
+          <span class="upload-icon-wrapper"><app-icon name="file-text" size="18"></app-icon></span>
           <span>{{ resumeFile()?.name || 'Select Resume' }}</span>
         </label>
       </div>
@@ -32,7 +38,7 @@
         <p>Upload the job description for the role you're targeting.</p>
         <input type="file" id="jdUpload" (change)="onFileSelected($event, 'jd')" accept=".pdf,.doc,.docx,.txt" class="file-input" />
         <label for="jdUpload" class="file-label">
-          <span class="icon">💼</span>
+          <span class="upload-icon-wrapper"><app-icon name="briefcase" size="18"></app-icon></span>
           <span>{{ jdFile()?.name || 'Select Job Description' }}</span>
         </label>
       </div>
@@ -44,7 +50,10 @@
       [disabled]="isLoading() || !resumeFile() || !jdFile()" 
       (click)="startInterview()">
       <span *ngIf="!isLoading()">Start Interview Session</span>
-      <span *ngIf="isLoading()" class="spinner">⏳ Processing Documents...</span>
+      <span *ngIf="isLoading()" class="spinner">
+        <app-icon name="spinner" size="18" class="spin-icon"></app-icon>
+        <span>Processing Documents...</span>
+      </span>
     </button>
   </div>
 

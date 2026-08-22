@@ -2,7 +2,9 @@
   <!-- Nav -->
   <nav class="nav glass">
     <a routerLink="/" class="nav-logo">
-      <span class="logo-icon">🤖</span>
+      <span class="logo-icon-wrapper">
+        <app-icon name="logo" size="22" class="brand-logo-icon"></app-icon>
+      </span>
       <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
     </a>
     <div class="nav-links">
@@ -24,7 +26,9 @@
     <!-- Mission -->
     <section class="section">
       <div class="section-card glass">
-        <div class="section-icon">🎯</div>
+        <div class="section-icon-wrapper">
+          <app-icon name="target" size="32"></app-icon>
+        </div>
         <h2>Our Mission</h2>
         <p>
           Interview anxiety is one of the biggest barriers to career growth. We believe everyone deserves 
@@ -40,7 +44,9 @@
       <h2 class="section-title">How Our AI Works</h2>
       <div class="tech-grid">
         <div class="tech-card glass">
-          <div class="tech-icon">🧠</div>
+          <div class="tech-icon-wrapper">
+            <app-icon name="bot" size="24"></app-icon>
+          </div>
           <h3>Multi-Agent Architecture</h3>
           <p>
             Unlike simple chatbots, our system uses multiple specialized AI agents that collaborate — 
@@ -49,7 +55,9 @@
           </p>
         </div>
         <div class="tech-card glass">
-          <div class="tech-icon">📄</div>
+          <div class="tech-icon-wrapper">
+            <app-icon name="file-search" size="24"></app-icon>
+          </div>
           <h3>Resume-Aware Questions</h3>
           <p>
             Upload your resume and job description. Our RAG (Retrieval-Augmented Generation) system 
@@ -58,7 +66,9 @@
           </p>
         </div>
         <div class="tech-card glass">
-          <div class="tech-icon">🎙️</div>
+          <div class="tech-icon-wrapper">
+            <app-icon name="mic" size="24"></app-icon>
+          </div>
           <h3>Natural Voice Interaction</h3>
           <p>
             Speak naturally during your interview. Our speech-to-text and text-to-speech pipeline 
@@ -67,7 +77,9 @@
           </p>
         </div>
         <div class="tech-card glass">
-          <div class="tech-icon">📊</div>
+          <div class="tech-icon-wrapper">
+            <app-icon name="bar-chart" size="24"></app-icon>
+          </div>
           <h3>Adaptive Difficulty</h3>
           <p>
             Questions dynamically adjust to your skill level. Answer well and the AI increases 
@@ -83,22 +95,30 @@
       <h2 class="section-title">What We Stand For</h2>
       <div class="values-grid">
         <div class="value">
-          <span class="value-emoji">🆓</span>
+          <span class="value-icon-wrapper">
+            <app-icon name="gift" size="24" class="value-icon"></app-icon>
+          </span>
           <h3>Free Access</h3>
           <p>Core interview practice is free forever. No paywalls on learning.</p>
         </div>
         <div class="value">
-          <span class="value-emoji">🔒</span>
+          <span class="value-icon-wrapper">
+            <app-icon name="shield-check" size="24" class="value-icon"></app-icon>
+          </span>
           <h3>Privacy First</h3>
           <p>Your resume and interview data are yours. We never sell or share your personal information.</p>
         </div>
         <div class="value">
-          <span class="value-emoji">⚖️</span>
+          <span class="value-icon-wrapper">
+            <app-icon name="scale" size="24" class="value-icon"></app-icon>
+          </span>
           <h3>Fair Evaluation</h3>
           <p>Our AI is designed to evaluate objectively, reducing the biases present in human interviews.</p>
         </div>
         <div class="value">
-          <span class="value-emoji">🌍</span>
+          <span class="value-icon-wrapper">
+            <app-icon name="globe" size="24" class="value-icon"></app-icon>
+          </span>
           <h3>Open to Everyone</h3>
           <p>Whether you're a student, career changer, or senior professional — we're here for you.</p>
         </div>
@@ -109,7 +129,10 @@
     <section class="cta-section">
       <h2>Ready to practice?</h2>
       <p>Start your first mock interview in under 2 minutes.</p>
-      <a routerLink="/register" class="btn btn-primary btn-lg">Get Started Free →</a>
+      <a routerLink="/register" class="btn btn-primary btn-lg">
+        <span>Get Started Free</span>
+        <app-icon name="arrow-right" size="18" class="btn-icon"></app-icon>
+      </a>
     </section>
 
     <!-- Footer -->

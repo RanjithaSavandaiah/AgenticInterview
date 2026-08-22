@@ -108,6 +108,15 @@ h1 {
 
 .file-label:hover {
   background: #334155;
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.upload-icon-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #38bdf8;
+  flex-shrink: 0;
 }
 
 .start-button {
@@ -121,6 +130,9 @@ h1 {
   cursor: pointer;
   transition: all 0.3s ease;
   box-shadow: 0 10px 15px -3px rgba(2, 132, 199, 0.3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .start-button:hover:not(:disabled) {
@@ -135,6 +147,21 @@ h1 {
   box-shadow: none;
 }
 
+.spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.spin-icon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 .error-message {
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.2);
@@ -147,8 +174,8 @@ h1 {
 .remaining-badge {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
+  justify-content: space-between;
+  gap: 1rem;
   background: rgba(109, 40, 217, 0.1);
   border: 1px solid rgba(109, 40, 217, 0.2);
   color: #c4b5fd;
@@ -159,12 +186,27 @@ h1 {
   font-weight: 500;
 }
 
+.remaining-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.remaining-icon {
+  color: #fde047;
+  flex-shrink: 0;
+}
+
 .upgrade-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   color: #38bdf8;
   text-decoration: none;
   font-weight: 600;
   font-size: 0.85rem;
   transition: color 0.2s;
+  white-space: nowrap;
 }
 
 .upgrade-link:hover {

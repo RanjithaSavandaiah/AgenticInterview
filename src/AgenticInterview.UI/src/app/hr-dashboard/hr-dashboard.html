@@ -1,6 +1,11 @@
 <div class="hr-container">
   <header class="glass header">
-    <div class="logo">HR Dashboard - Live Observation</div>
+    <div class="logo">
+      <span class="logo-icon-wrapper">
+        <app-icon name="logo" size="18" class="brand-logo-icon"></app-icon>
+      </span>
+      <span>HR Dashboard - Live Observation</span>
+    </div>
     <div class="status">
       <span class="recording-dot" *ngIf="store.status() === 'InProgress'"></span> 
       {{ store.status() === 'InProgress' ? '1 Active Session' : '0 Active Sessions' }}
@@ -43,7 +48,10 @@
         <p>{{ store.assessmentNotes() }}</p>
       </div>
       
-      <button class="terminate-btn">Terminate Interview</button>
+      <button class="terminate-btn">
+        <app-icon name="alert-triangle" size="16"></app-icon>
+        <span>Terminate Interview</span>
+      </button>
     </div>
   </main>
 </div>

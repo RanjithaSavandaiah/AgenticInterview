@@ -5,13 +5,14 @@ import { ActivatedRoute } from '@angular/router';
 import { MonacoEditorModule } from 'ngx-monaco-editor-v2';
 import { InterviewStore } from '../state/interview.store';
 import { AdBannerComponent } from '../shared/ad-banner/ad-banner.component';
+import { IconComponent } from '../shared/icon/icon.component';
 
 declare var window: any;
 
 @Component({
   selector: 'app-interview-room',
   standalone: true,
-  imports: [CommonModule, FormsModule, MonacoEditorModule, AdBannerComponent],
+  imports: [CommonModule, FormsModule, MonacoEditorModule, AdBannerComponent, IconComponent],
   templateUrl: './interview-room.html',
   styleUrls: ['./interview-room.css']
 })

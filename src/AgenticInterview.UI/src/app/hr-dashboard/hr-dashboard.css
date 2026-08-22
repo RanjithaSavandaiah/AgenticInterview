@@ -15,9 +15,24 @@
 }
 
 .logo {
-  font-size: 1.2rem;
-  font-weight: 600;
-  color: #3b82f6;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #f0f0f0;
+}
+
+.logo-icon-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.25), rgba(56, 189, 248, 0.15));
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  color: #a78bfa;
 }
 
 .status {
@@ -103,6 +118,10 @@
 }
 
 .terminate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   background-color: var(--error);
   color: white;
   border: none;

@@ -2,7 +2,9 @@
   <!-- Nav -->
   <nav class="nav glass">
     <a routerLink="/" class="nav-logo">
-      <span class="logo-icon">🤖</span>
+      <span class="logo-icon-wrapper">
+        <app-icon name="logo" size="22" class="brand-logo-icon"></app-icon>
+      </span>
       <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
     </a>
     <div class="nav-links">
@@ -24,7 +26,8 @@
         <h2>Send Us a Message</h2>
 
         <div class="success-message" *ngIf="submitted()">
-          ✅ Thanks for reaching out! We'll get back to you within 24 hours.
+          <app-icon name="check-circle" size="20" class="success-icon"></app-icon>
+          <span>Thanks for reaching out! We'll get back to you within 24 hours.</span>
         </div>
 
         <form *ngIf="!submitted()" (ngSubmit)="onSubmit()" class="contact-form">
@@ -59,22 +62,30 @@
       <!-- Contact Info Sidebar -->
       <div class="info-sidebar">
         <div class="info-card glass">
-          <div class="info-icon">📧</div>
+          <div class="info-icon-wrapper">
+            <app-icon name="mail" size="20"></app-icon>
+          </div>
           <h3>Email</h3>
           <p>support&#64;agenticinterview.com</p>
         </div>
         <div class="info-card glass">
-          <div class="info-icon">💬</div>
+          <div class="info-icon-wrapper">
+            <app-icon name="clock" size="20"></app-icon>
+          </div>
           <h3>Response Time</h3>
           <p>We typically respond within 24 hours on business days.</p>
         </div>
         <div class="info-card glass">
-          <div class="info-icon">🐛</div>
+          <div class="info-icon-wrapper">
+            <app-icon name="bug" size="20"></app-icon>
+          </div>
           <h3>Found a Bug?</h3>
           <p>Select "Bug Report" in the form and include steps to reproduce. Screenshots help!</p>
         </div>
         <div class="info-card glass">
-          <div class="info-icon">💡</div>
+          <div class="info-icon-wrapper">
+            <app-icon name="lightbulb" size="20"></app-icon>
+          </div>
           <h3>Feature Ideas?</h3>
           <p>We're always looking for ways to improve. Share your ideas and we'll consider them!</p>
         </div>

@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AdBannerComponent } from '../shared/ad-banner/ad-banner.component';
 import { AuthService } from '../auth/auth.service';
+import { IconComponent } from '../shared/icon/icon.component';
 
 interface SelectedFile {
   name: string;
@@ -13,7 +14,7 @@ interface SelectedFile {
 @Component({
   selector: 'app-setup-interview',
   standalone: true,
-  imports: [CommonModule, AdBannerComponent, RouterLink],
+  imports: [CommonModule, AdBannerComponent, RouterLink, IconComponent],
   templateUrl: './setup-interview.component.html',
   styleUrls: ['./setup-interview.component.css']
 })

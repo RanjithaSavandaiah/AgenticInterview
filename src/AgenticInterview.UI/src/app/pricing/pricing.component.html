@@ -1,7 +1,9 @@
 <div class="pricing-page">
   <nav class="nav glass">
     <a routerLink="/" class="nav-logo">
-      <span class="logo-icon">🤖</span>
+      <span class="logo-icon-wrapper">
+        <app-icon name="logo" size="22" class="brand-logo-icon"></app-icon>
+      </span>
       <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
     </a>
     <div class="nav-links">
@@ -38,16 +40,16 @@
         <div class="plan-price"><span class="amount">$0</span><span class="period">/forever</span></div>
         <p class="plan-desc">Perfect for getting started with mock interviews.</p>
         <ul class="features-list">
-          <li><span class="check">✅</span> 3 mock interviews per day</li>
-          <li><span class="check">✅</span> Technical & behavioral questions</li>
-          <li><span class="check">✅</span> Voice-powered interaction</li>
-          <li><span class="check">✅</span> Live code editor (Monaco)</li>
-          <li><span class="check">✅</span> Basic evaluation report</li>
-          <li><span class="check">✅</span> Proctored environment</li>
-          <li><span class="check">✅</span> 30-minute interview duration</li>
-          <li class="disabled"><span class="x">❌</span> Ad-free experience</li>
-          <li class="disabled"><span class="x">❌</span> Extended 60-min interviews</li>
-          <li class="disabled"><span class="x">❌</span> Detailed scoring report</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> 3 mock interviews per day</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Technical & behavioral questions</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Voice-powered interaction</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Live code editor (Monaco)</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Basic evaluation report</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Proctored environment</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> 30-minute interview duration</li>
+          <li class="disabled"><app-icon name="x" size="15" class="icon-x"></app-icon> Ad-free experience</li>
+          <li class="disabled"><app-icon name="x" size="15" class="icon-x"></app-icon> Extended 60-min interviews</li>
+          <li class="disabled"><app-icon name="x" size="15" class="icon-x"></app-icon> Detailed scoring report</li>
         </ul>
         <a [routerLink]="auth.isLoggedIn() ? '/start' : '/register'" class="plan-btn btn-outline">
           {{ auth.isFreeUser() ? 'Current Plan' : 'Get Started Free' }}
@@ -56,21 +58,24 @@
 
       <!-- Pro Tier -->
       <div class="plan-card glass featured" [class.active]="auth.isProUser()">
-        <div class="popular-tag">⭐ Most Popular</div>
+        <div class="popular-tag">
+          <app-icon name="zap" size="12" class="badge-zap"></app-icon>
+          <span>Most Popular</span>
+        </div>
         <h2 class="plan-name pro-name">Pro</h2>
         <div class="plan-price"><span class="amount">$9</span><span class="period">/month</span></div>
         <p class="plan-desc">Unlimited practice for serious interview preparation.</p>
         <ul class="features-list">
-          <li><span class="check">✅</span> <strong>Unlimited</strong> mock interviews</li>
-          <li><span class="check">✅</span> Technical & behavioral questions</li>
-          <li><span class="check">✅</span> Voice-powered interaction</li>
-          <li><span class="check">✅</span> Live code editor (Monaco)</li>
-          <li><span class="check">✅</span> <strong>Detailed</strong> evaluation report</li>
-          <li><span class="check">✅</span> Proctored environment</li>
-          <li><span class="check">✅</span> <strong>60-minute</strong> interview duration</li>
-          <li><span class="check">✅</span> <strong>No advertisements</strong></li>
-          <li><span class="check">✅</span> Priority AI responses</li>
-          <li><span class="check">✅</span> Interview history dashboard</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>Unlimited</strong> mock interviews</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Technical & behavioral questions</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Voice-powered interaction</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Live code editor (Monaco)</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>Detailed</strong> evaluation report</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Proctored environment</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>60-minute</strong> interview duration</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>No advertisements</strong></li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Priority AI responses</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Interview history dashboard</li>
         </ul>
         <button class="plan-btn btn-primary" [disabled]="auth.isProUser()">
           {{ auth.isProUser() ? 'Current Plan' : 'Upgrade to Pro' }}

@@ -2,7 +2,9 @@
   <!-- Navigation -->
   <nav class="nav glass">
     <a routerLink="/" class="nav-logo">
-      <span class="logo-icon">🤖</span>
+      <span class="logo-icon-wrapper">
+        <app-icon name="logo" size="22" class="brand-logo-icon"></app-icon>
+      </span>
       <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
     </a>
     <div class="nav-links">
@@ -25,7 +27,10 @@
   <section class="hero">
     <div class="hero-glow"></div>
     <div class="hero-content">
-      <div class="hero-badge">✨ Powered by Multi-Agent AI</div>
+      <div class="hero-badge">
+        <app-icon name="sparkles" size="14" class="badge-icon"></app-icon>
+        <span>Powered by Multi-Agent AI</span>
+      </div>
       <h1 class="hero-title">
         Ace Your Next Interview with
         <span class="gradient-text">AI-Powered Mock Interviews</span>
@@ -36,7 +41,8 @@
       </p>
       <div class="hero-actions">
         <a [routerLink]="auth.isLoggedIn() ? '/start' : '/register'" class="btn btn-primary btn-lg">
-          Start Free Interview →
+          <span>Start Free Interview</span>
+          <app-icon name="arrow-right" size="18" class="btn-icon"></app-icon>
         </a>
         <a href="#how-it-works" class="btn btn-ghost btn-lg">See How It Works</a>
       </div>
@@ -69,32 +75,44 @@
     
     <div class="features-grid">
       <div class="feature-card glass">
-        <div class="feature-icon">🧠</div>
+        <div class="feature-icon-wrapper">
+          <app-icon name="bot" size="24"></app-icon>
+        </div>
         <h3>Adaptive AI Interviewer</h3>
         <p>Questions adapt to your skill level in real-time. Technical, behavioral, and coding challenges powered by multiple specialized AI agents.</p>
       </div>
       <div class="feature-card glass">
-        <div class="feature-icon">🎙️</div>
+        <div class="feature-icon-wrapper">
+          <app-icon name="mic" size="24"></app-icon>
+        </div>
         <h3>Voice-Powered Interaction</h3>
         <p>Speak naturally — our speech-to-text and text-to-speech system creates a realistic interview atmosphere, just like the real thing.</p>
       </div>
       <div class="feature-card glass">
-        <div class="feature-icon">🔒</div>
+        <div class="feature-icon-wrapper">
+          <app-icon name="shield-check" size="24"></app-icon>
+        </div>
         <h3>Proctored Environment</h3>
         <p>Practice in realistic conditions with tab-switch detection, face monitoring, and copy-paste tracking — get used to proctored interviews.</p>
       </div>
       <div class="feature-card glass">
-        <div class="feature-icon">💻</div>
+        <div class="feature-icon-wrapper">
+          <app-icon name="code" size="24"></app-icon>
+        </div>
         <h3>Live Code Editor</h3>
         <p>Write and submit code in a built-in Monaco editor. Get real-time evaluation and feedback on your coding solutions.</p>
       </div>
       <div class="feature-card glass">
-        <div class="feature-icon">📊</div>
+        <div class="feature-icon-wrapper">
+          <app-icon name="bar-chart" size="24"></app-icon>
+        </div>
         <h3>Detailed Report</h3>
         <p>Receive a comprehensive PDF report with scores, strengths, areas for improvement, and a hiring recommendation.</p>
       </div>
       <div class="feature-card glass">
-        <div class="feature-icon">🎯</div>
+        <div class="feature-icon-wrapper">
+          <app-icon name="target" size="24"></app-icon>
+        </div>
         <h3>Job-Specific Prep</h3>
         <p>Upload the actual job description — our AI tailors questions to match the specific role requirements and tech stack.</p>
       </div>
@@ -109,21 +127,31 @@
     <div class="steps">
       <div class="step">
         <div class="step-number">1</div>
-        <div class="step-icon">📄</div>
+        <div class="step-icon-wrapper">
+          <app-icon name="file-up" size="24"></app-icon>
+        </div>
         <h3>Upload Documents</h3>
         <p>Upload your resume and the job description for the role you're targeting.</p>
       </div>
-      <div class="step-arrow">→</div>
+      <div class="step-arrow">
+        <app-icon name="arrow-right" size="20"></app-icon>
+      </div>
       <div class="step">
         <div class="step-number">2</div>
-        <div class="step-icon">🎤</div>
+        <div class="step-icon-wrapper">
+          <app-icon name="mic" size="24"></app-icon>
+        </div>
         <h3>Take the Interview</h3>
         <p>Our AI interviews you with adaptive questions — just speak naturally and code when asked.</p>
       </div>
-      <div class="step-arrow">→</div>
+      <div class="step-arrow">
+        <app-icon name="arrow-right" size="20"></app-icon>
+      </div>
       <div class="step">
         <div class="step-number">3</div>
-        <div class="step-icon">📈</div>
+        <div class="step-icon-wrapper">
+          <app-icon name="line-chart" size="24"></app-icon>
+        </div>
         <h3>Get Your Report</h3>
         <p>Download a detailed evaluation report with scores, feedback, and improvement areas.</p>
       </div>
@@ -140,31 +168,34 @@
         <div class="plan-name">Free</div>
         <div class="plan-price"><span class="price-amount">$0</span><span class="price-period">/forever</span></div>
         <ul class="plan-features">
-          <li>✅ 3 mock interviews per day</li>
-          <li>✅ Technical & behavioral questions</li>
-          <li>✅ Voice interaction</li>
-          <li>✅ Live code editor</li>
-          <li>✅ Basic evaluation report</li>
-          <li>✅ Proctored environment</li>
-          <li class="muted">❌ Ad-free experience</li>
-          <li class="muted">❌ Extended interview duration</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> 3 mock interviews per day</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Technical & behavioral questions</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Voice interaction</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Live code editor</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Basic evaluation report</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Proctored environment</li>
+          <li class="muted"><app-icon name="x" size="15" class="icon-x"></app-icon> Ad-free experience</li>
+          <li class="muted"><app-icon name="x" size="15" class="icon-x"></app-icon> Extended interview duration</li>
         </ul>
         <a [routerLink]="auth.isLoggedIn() ? '/start' : '/register'" class="btn btn-outline">Get Started Free</a>
       </div>
 
       <div class="pricing-card glass featured">
-        <div class="popular-badge">Most Popular</div>
+        <div class="popular-badge">
+          <app-icon name="zap" size="12" class="badge-zap"></app-icon>
+          <span>Most Popular</span>
+        </div>
         <div class="plan-name">Pro</div>
         <div class="plan-price"><span class="price-amount">$9</span><span class="price-period">/month</span></div>
         <ul class="plan-features">
-          <li>✅ Unlimited mock interviews</li>
-          <li>✅ Technical & behavioral questions</li>
-          <li>✅ Voice interaction</li>
-          <li>✅ Live code editor</li>
-          <li>✅ <strong>Detailed</strong> evaluation report</li>
-          <li>✅ Proctored environment</li>
-          <li>✅ <strong>No ads</strong></li>
-          <li>✅ <strong>60-minute</strong> interviews</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Unlimited mock interviews</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Technical & behavioral questions</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Voice interaction</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Live code editor</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>Detailed</strong> evaluation report</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Proctored environment</li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>No ads</strong></li>
+          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>60-minute</strong> interviews</li>
         </ul>
         <a routerLink="/pricing" class="btn btn-primary">Upgrade to Pro</a>
       </div>
@@ -175,8 +206,12 @@
   <footer class="footer">
     <div class="footer-content">
       <div class="footer-brand">
-        <span class="logo-icon">🤖</span>
-        <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
+        <div class="footer-logo">
+          <span class="logo-icon-wrapper">
+            <app-icon name="logo" size="20" class="brand-logo-icon"></app-icon>
+          </span>
+          <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
+        </div>
         <p class="footer-desc">AI-powered mock interviews to help you land your dream job.</p>
       </div>
       <div class="footer-links">

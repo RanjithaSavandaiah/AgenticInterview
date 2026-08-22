@@ -24,7 +24,9 @@
 }
 
 .back-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   color: #8b949e;
   text-decoration: none;
   font-size: 0.85rem;
