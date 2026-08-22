@@ -60,7 +60,7 @@ public class SemanticResumeRagServiceTests
 
         // Assert — embeddings were generated for all 3 chunks
         _embeddingGeneratorMock.Verify(
-            e => e.GenerateAsync(
+            generator => generator.GenerateAsync(
                 It.Is<IEnumerable<string>>(chunks => chunks.Count() == 3),
                 It.IsAny<EmbeddingGenerationOptions?>(),
                 It.IsAny<CancellationToken>()),
@@ -80,7 +80,7 @@ public class SemanticResumeRagServiceTests
 
         // Assert — no embeddings generated, no upserts
         _embeddingGeneratorMock.Verify(
-            e => e.GenerateAsync(
+            generator => generator.GenerateAsync(
                 It.IsAny<IEnumerable<string>>(),
                 It.IsAny<EmbeddingGenerationOptions?>(),
                 It.IsAny<CancellationToken>()),
@@ -100,7 +100,7 @@ public class SemanticResumeRagServiceTests
 
         // Assert
         _embeddingGeneratorMock.Verify(
-            e => e.GenerateAsync(
+            generator => generator.GenerateAsync(
                 It.IsAny<IEnumerable<string>>(),
                 It.IsAny<EmbeddingGenerationOptions?>(),
                 It.IsAny<CancellationToken>()),
@@ -174,7 +174,7 @@ public class SemanticResumeRagServiceTests
 
         // Verify query embedding was generated (via the extension method which calls the interface)
         _embeddingGeneratorMock.Verify(
-            e => e.GenerateAsync(
+            generator => generator.GenerateAsync(
                 It.IsAny<IEnumerable<string>>(),
                 It.IsAny<EmbeddingGenerationOptions?>(),
                 It.IsAny<CancellationToken>()),
@@ -242,11 +242,11 @@ public class SemanticResumeRagServiceTests
     private void SetupBatchEmbeddingGeneration(int count)
     {
         var embeddings = Enumerable.Range(0, count)
-            .Select(_ => new Embedding<float>(FakeEmbedding))
+            .Select(_index => new Embedding<float>(FakeEmbedding))
             .ToList();
 
         _embeddingGeneratorMock
-            .Setup(e => e.GenerateAsync(
+            .Setup(generator => generator.GenerateAsync(
                 It.IsAny<IEnumerable<string>>(),
                 It.IsAny<EmbeddingGenerationOptions?>(),
                 It.IsAny<CancellationToken>()))
@@ -260,7 +260,7 @@ public class SemanticResumeRagServiceTests
     private void SetupSingleEmbeddingGeneration()
     {
         _embeddingGeneratorMock
-            .Setup(e => e.GenerateAsync(
+            .Setup(generator => generator.GenerateAsync(
                 It.IsAny<IEnumerable<string>>(),
                 It.IsAny<EmbeddingGenerationOptions?>(),
                 It.IsAny<CancellationToken>()))
@@ -296,10 +296,10 @@ public class SemanticResumeRagServiceTests
             => Task.CompletedTask;
 
         public override Task<ResumeChunkRecord?> GetAsync(string key, RecordRetrievalOptions? options = null, CancellationToken cancellationToken = default)
-            => Task.FromResult(UpsertedRecords.FirstOrDefault(r => r.Id == key));
+            => Task.FromResult(UpsertedRecords.FirstOrDefault(record => record.Id == key));
 
         public override IAsyncEnumerable<ResumeChunkRecord> GetAsync(IEnumerable<string> keys, RecordRetrievalOptions? options = null, CancellationToken cancellationToken = default)
-            => UpsertedRecords.Where(r => keys.Contains(r.Id)).ToAsyncEnumerable();
+            => UpsertedRecords.Where(record => keys.Contains(record.Id)).ToAsyncEnumerable();
 
         public override IAsyncEnumerable<ResumeChunkRecord> GetAsync(Expression<Func<ResumeChunkRecord, bool>> filter, int top, FilteredRecordRetrievalOptions<ResumeChunkRecord>? options = null, CancellationToken cancellationToken = default)
             => UpsertedRecords.Where(filter.Compile()).Take(top).ToAsyncEnumerable();

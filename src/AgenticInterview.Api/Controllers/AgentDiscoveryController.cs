@@ -36,23 +36,23 @@ public class AgentDiscoveryController : ControllerBase
             description = "A multi-agent AI interview system that conducts, proctors, and evaluates technical and behavioral interviews autonomously.",
             version = AgenticInterview.AgenticSystem.Common.AgenticConstants.A2AProtocolVersion,
             protocol = "a2a",
-            agents = cards.Select(c => new
+            agents = cards.Select(card => new
             {
-                id = c.Id,
-                name = c.Name,
-                description = c.Description,
-                goal = c.Goal,
-                skills = c.Skills.Select(s => new
+                id = card.Id,
+                name = card.Name,
+                description = card.Description,
+                goal = card.Goal,
+                skills = card.Skills.Select(skill => new
                 {
-                    id = s.Id,
-                    name = s.Name,
-                    description = s.Description,
-                    tags = s.Tags
+                    id = skill.Id,
+                    name = skill.Name,
+                    description = skill.Description,
+                    tags = skill.Tags
                 }),
-                inputContentTypes = c.InputContentTypes,
-                outputContentTypes = c.OutputContentTypes,
-                supportsStreaming = c.SupportsStreaming,
-                endpointUrl = c.EndpointUrl
+                inputContentTypes = card.InputContentTypes,
+                outputContentTypes = card.OutputContentTypes,
+                supportsStreaming = card.SupportsStreaming,
+                endpointUrl = card.EndpointUrl
             })
         };
 

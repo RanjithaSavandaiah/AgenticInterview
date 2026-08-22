@@ -15,12 +15,12 @@ public static class VectorStoreConfiguration
     public static IServiceCollection AddVectorStore(this IServiceCollection services, string connectionString)
     {
         // Register the SqliteVectorStore as VectorStore
-        services.AddSqliteVectorStore(_ => connectionString);
+        services.AddSqliteVectorStore(serviceProvider => connectionString);
 
         // Register the specific resume chunks collection
-        services.AddSingleton<VectorStoreCollection<string, ResumeChunkRecord>>(sp =>
+        services.AddSingleton<VectorStoreCollection<string, ResumeChunkRecord>>(serviceProvider =>
         {
-            var vectorStore = sp.GetRequiredService<VectorStore>();
+            var vectorStore = serviceProvider.GetRequiredService<VectorStore>();
             return vectorStore.GetCollection<string, ResumeChunkRecord>("resume_chunks");
         });
 

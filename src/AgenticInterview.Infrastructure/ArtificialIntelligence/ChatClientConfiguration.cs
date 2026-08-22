@@ -10,10 +10,10 @@ public static class ChatClientConfiguration
 {
     public static IServiceCollection AddAiChatClients(this IServiceCollection services, string geminiApiKey, string groqApiKey)
     {
-        services.AddScoped<IChatClient>(sp => 
+        services.AddScoped<IChatClient>(serviceProvider => 
         {
-            var logger = sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<FallbackChatClient>>();
-            var metrics = sp.GetRequiredService<AgenticInterview.Infrastructure.Observability.InterviewMetrics>();
+            var logger = serviceProvider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<FallbackChatClient>>();
+            var metrics = serviceProvider.GetRequiredService<AgenticInterview.Infrastructure.Observability.InterviewMetrics>();
             
             // Gemini via OpenAI compatible endpoint
             if (string.IsNullOrEmpty(geminiApiKey)) throw new InvalidOperationException("Gemini API Key missing");
@@ -31,34 +31,34 @@ public static class ChatClientConfiguration
             IChatClient fallbackClient = new FallbackChatClient(primary, fallback, logger, metrics);
 
             // Layer 2: Response caching — deduplicates rapid retries (5-min TTL)
-            var cache = sp.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>();
-            var cacheLogger = sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CachedChatClientDecorator>>();
+            var cache = serviceProvider.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>();
+            var cacheLogger = serviceProvider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CachedChatClientDecorator>>();
             var cachedClient = new CachedChatClientDecorator(fallbackClient, cache, cacheLogger);
             
-            var guardLogger = sp.GetService<Microsoft.Extensions.Logging.ILogger<AgenticInterview.Infrastructure.Security.AgentSecurityGuardMiddleware>>();
+            var guardLogger = serviceProvider.GetService<Microsoft.Extensions.Logging.ILogger<AgenticInterview.Infrastructure.Security.AgentSecurityGuardMiddleware>>();
 
             // Layer 3+4+5+6 (outermost): ChatClientBuilder middleware pipeline
             //   Request → SecurityGuard → OpenTelemetry → Logging → FunctionInvocation → CachedClient → FallbackClient → LLM
             return new ChatClientBuilder(cachedClient)
-                .Use(inner => new AgenticInterview.Infrastructure.Security.AgentSecurityGuardMiddleware(inner, guardLogger))
+                .Use(innerClient => new AgenticInterview.Infrastructure.Security.AgentSecurityGuardMiddleware(innerClient, guardLogger))
                 .UseOpenTelemetry(
                     sourceName: "AgenticInterview.AI",
-                    configure: otel =>
+                    configure: otelOptions =>
                     {
                         // Emit detailed telemetry: model name, token counts, finish reason per call
-                        otel.EnableSensitiveData = false; // Don't log prompt/completion content in production
+                        otelOptions.EnableSensitiveData = false; // Don't log prompt/completion content in production
                     })
                 .UseLogging(
-                    configure: log =>
+                    configure: logOptions =>
                     {
                         // Structured logs for every LLM call: model, token usage, latency
-                        log.JsonSerializerOptions = new System.Text.Json.JsonSerializerOptions
+                        logOptions.JsonSerializerOptions = new System.Text.Json.JsonSerializerOptions
                         {
                             WriteIndented = false
                         };
                     })
                 .UseFunctionInvocation()
-                .Build(sp);
+                .Build(serviceProvider);
         });
 
         return services;

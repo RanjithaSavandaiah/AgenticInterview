@@ -66,10 +66,10 @@ public class CachedQuestionBankService : ICachedQuestionBankService
         IQueryable<QuestionBankItem> query = _dbContext.QuestionBankItems;
 
         if (difficulty.HasValue)
-            query = query.Where(q => q.Difficulty == difficulty.Value);
+            query = query.Where(question => question.Difficulty == difficulty.Value);
 
         if (type.HasValue)
-            query = query.Where(q => q.Type == type.Value);
+            query = query.Where(question => question.Type == type.Value);
 
         var questions = await query.ToListAsync(cancellationToken);
 

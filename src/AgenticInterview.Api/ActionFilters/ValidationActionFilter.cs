@@ -25,10 +25,10 @@ public class ValidationActionFilter : IActionFilter
             _logger.LogWarning("Model validation failed for {Action}.", context.ActionDescriptor.DisplayName);
 
             var errors = context.ModelState
-                .Where(e => e.Value?.Errors.Count > 0)
+                .Where(entry => entry.Value?.Errors.Count > 0)
                 .ToDictionary(
                     kvp => kvp.Key,
-                    kvp => kvp.Value!.Errors.Select(e => e.ErrorMessage).ToArray()
+                    kvp => kvp.Value!.Errors.Select(error => error.ErrorMessage).ToArray()
                 );
 
             context.Result = new BadRequestObjectResult(new

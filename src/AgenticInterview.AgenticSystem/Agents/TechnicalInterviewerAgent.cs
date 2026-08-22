@@ -133,7 +133,7 @@ CRITICAL RULE 2: You MUST ALWAYS ask a question. NEVER answer technical concepts
         // Build the user prompt with dynamic context — the harness handles instruction merging
         // with the system prompt defined in GetHarnessOptions()
         var userPrompt = string.IsNullOrWhiteSpace(currentTranscript)
-            ? $"This is the very beginning of the interview. Greet {candidateName} by name, introduce yourself as the AI Interviewer, and ask an introductory question (e.g., 'Tell me about yourself and your background.')."
+            ? $"This is the very beginning of the interview with {candidateName}. The candidate has just joined and received a welcome message. Greet {candidateName} warmly by name, briefly introduce yourself as the Technical Interviewer, and ask them to tell you about themselves and their technical background. Be conversational and friendly. Example: 'Hi {candidateName}! I'm your Technical Interviewer today. Before we dive into the technical questions, I'd love to hear about your background. Could you tell me a bit about yourself and your experience?'"
             : $"JD: {jobDescription}\nResume: {candidateResume}\n{(string.IsNullOrWhiteSpace(memoryContext) ? "" : $"\nRelevant context from previous interactions:\n{memoryContext}")}{codeReviewContext}\n\nTranscript so far:\n{currentTranscript}";
 
         // Self-correcting loop: validates the LLM output is a proper interview question

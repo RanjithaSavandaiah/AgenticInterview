@@ -23,17 +23,17 @@ public record InterviewEvaluationReport
     /// <summary>
     /// Indicates whether all evaluated agents passed all checks.
     /// </summary>
-    public bool AllPassed => AgentResults.All(r => r.Passed);
+    public bool AllPassed => AgentResults.All(agentResult => agentResult.Passed);
 
     /// <summary>
     /// Total number of evaluation checks run across all agents.
     /// </summary>
-    public int TotalChecks => AgentResults.Sum(r => r.TotalChecks);
+    public int TotalChecks => AgentResults.Sum(agentResult => agentResult.TotalChecks);
 
     /// <summary>
     /// Number of evaluation checks that passed across all agents.
     /// </summary>
-    public int PassedChecks => AgentResults.Sum(r => r.PassedChecks);
+    public int PassedChecks => AgentResults.Sum(agentResult => agentResult.PassedChecks);
 
     /// <summary>
     /// Overall pass percentage (0.0 to 100.0).

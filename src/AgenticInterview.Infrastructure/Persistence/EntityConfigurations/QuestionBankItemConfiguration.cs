@@ -8,6 +8,6 @@ public class QuestionBankItemConfiguration : IEntityTypeConfiguration<QuestionBa
 {
     public void Configure(EntityTypeBuilder<QuestionBankItem> builder)
     {
-        builder.HasKey(x => x.Id);
+        builder.HasKey(item => item.Id);
     }
 }

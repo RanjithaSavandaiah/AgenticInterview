@@ -36,7 +36,7 @@ public static class InterviewMappingExtensions
             Id: candidate.Id,
             FullName: candidate.Name,
             Email: candidate.Email,
-            Skills: candidate.Skills.Select(s => s.ToString()).ToList(),
+            Skills: candidate.Skills.Select(skill => skill.ToString()).ToList(),
             ResumeText: candidate.ResumeTextContent);
     }
 }

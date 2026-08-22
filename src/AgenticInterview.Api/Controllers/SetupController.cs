@@ -1,7 +1,11 @@
+using System;
 using System.IO;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using AgenticInterview.Application.Features.Setup.Commands;
+using AgenticInterview.Infrastructure.Persistence;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,14 +17,17 @@ public class SetupController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ILogger<SetupController> _logger;
+    private readonly ApplicationDbContext _db;
 
-    public SetupController(IMediator mediator, ILogger<SetupController> logger)
+    public SetupController(IMediator mediator, ILogger<SetupController> logger, ApplicationDbContext db)
     {
         _mediator = mediator;
         _logger = logger;
+        _db = db;
     }
 
     [HttpPost("upload-and-start")]
+    [Authorize]
     [DisableRequestSizeLimit]
     [RequestFormLimits(MultipartBodyLengthLimit = 52_428_800)] // 50 MB
     public async Task<IActionResult> UploadAndStart(
@@ -61,6 +68,19 @@ public class SetupController : ControllerBase
             jdStream);
 
         var sessionId = await _mediator.Send(command);
+
+        // Record the interview usage for the authenticated user (increments daily counter)
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId != null && Guid.TryParse(userId, out var userGuid))
+        {
+            var user = await _db.Users.FindAsync(userGuid);
+            if (user != null)
+            {
+                user.RecordInterviewStarted();
+                _db.Users.Update(user);
+                await _db.SaveChangesAsync();
+            }
+        }
 
         return Ok(new { SessionId = sessionId });
     }

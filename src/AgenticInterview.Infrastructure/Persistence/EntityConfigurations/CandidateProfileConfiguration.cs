@@ -8,14 +8,14 @@ public class CandidateProfileConfiguration : IEntityTypeConfiguration<CandidateP
 {
     public void Configure(EntityTypeBuilder<CandidateProfile> builder)
     {
-        builder.HasKey(x => x.Id);
+        builder.HasKey(candidate => candidate.Id);
 
-        builder.OwnsMany(x => x.Skills, skill =>
+        builder.OwnsMany(candidate => candidate.Skills, skillBuilder =>
         {
-            skill.ToTable("CandidateSkills");
-            skill.Property(s => s.Name).HasColumnName("Name");
-            skill.Property(s => s.AssessedProficiencyLevel).HasColumnName("ProficiencyLevel");
-            skill.Property(s => s.Score).HasColumnName("Score");
+            skillBuilder.ToTable("CandidateSkills");
+            skillBuilder.Property(skill => skill.Name).HasColumnName("Name");
+            skillBuilder.Property(skill => skill.AssessedProficiencyLevel).HasColumnName("ProficiencyLevel");
+            skillBuilder.Property(skill => skill.Score).HasColumnName("Score");
         });
     }
 }

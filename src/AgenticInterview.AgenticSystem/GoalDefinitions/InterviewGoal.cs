@@ -61,10 +61,10 @@ public static class DefaultInterviewGoals
             {
                 Id = "goal-intro",
                 Name = "Introduction & Warm-Up",
-                Description = "Greet the candidate, verify identity, and explain the interview format.",
+                Description = "Welcome the candidate, introduce the AI Interview Assistant, ask 'Tell me about yourself', and establish rapport before proceeding to deeper questions.",
                 RequiredAgentIds = ["moderator", "behavioral-interviewer"],
                 CompletionKey = "Goal_IntroComplete",
-                EstimatedDurationMinutes = 5
+                EstimatedDurationMinutes = 10
             },
             new()
             {

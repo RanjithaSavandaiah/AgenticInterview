@@ -97,7 +97,7 @@ public class InterviewOrchestrator
             _logger.LogInformation("No active phase — running all agents (fallback mode).");
             var fallbackExecutor = new PhaseExecutor(
                 "Fallback",
-                _agents.Select(a => a.Name).ToList(),
+                _agents.Select(agent => agent.Name).ToList(),
                 logger: _logger);
             await fallbackExecutor.ExecuteAsync(_agents, blackboard, cancellationToken);
         }
@@ -158,8 +158,8 @@ public class InterviewOrchestrator
             // Resolve agent card IDs to agent names
             var agentNames = goal.RequiredAgentIds
                 .Select(id => _agentCardRegistry.GetById(id))
-                .Where(c => c != null)
-                .Select(c => c!.Name)
+                .Where(card => card != null)
+                .Select(card => card!.Name)
                 .ToList();
 
             executors[goal.Id] = new PhaseExecutor(
@@ -210,15 +210,15 @@ public class InterviewOrchestrator
         blackboard.Set(cycleCountKey, currentCycleCount);
 
         var messagesLog = blackboard.GetMessages();
-        var candidateResponseCount = messagesLog.Count(m => m.SourceAgent == AgenticConstants.CandidateSourceName);
+        var candidateResponseCount = messagesLog.Count(message => message.SourceAgent == AgenticConstants.CandidateSourceName);
 
         // Heuristic: advance goal based on estimated question count per phase
         var shouldAdvance = currentGoal.Id switch
         {
-            "goal-intro" => candidateResponseCount >= 1,          // After first candidate response
-            "goal-technical" => candidateResponseCount >= 6,      // After ~5 technical Q&A rounds
-            "goal-behavioral" => candidateResponseCount >= 9,     // After ~3 more behavioral rounds
-            "goal-evaluation" => candidateResponseCount >= 10,    // After evaluation runs
+            "goal-intro" => candidateResponseCount >= 3,          // After warm-up: greeting + "tell me about yourself" + follow-up
+            "goal-technical" => candidateResponseCount >= 8,      // After ~5 technical Q&A rounds
+            "goal-behavioral" => candidateResponseCount >= 11,    // After ~3 more behavioral rounds
+            "goal-evaluation" => candidateResponseCount >= 12,    // After evaluation runs
             "goal-closing" => false,                              // Closing ends via session status
             _ => false
         };

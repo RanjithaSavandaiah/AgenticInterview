@@ -80,13 +80,13 @@ public class SubAgentDelegator
 
         // --- Card Guard ---
         var parentCard = _agentCardRegistry.GetAll()
-            .FirstOrDefault(c => c.Name == parentAgentName);
+            .FirstOrDefault(card => card.Name == parentAgentName);
 
         if (parentCard != null && parentCard.CanDelegateTo.Count > 0)
         {
             // Find the target agent's card ID by name
             var targetCard = _agentCardRegistry.GetAll()
-                .FirstOrDefault(c => c.Name == targetAgentName);
+                .FirstOrDefault(card => card.Name == targetAgentName);
 
             var targetCardId = targetCard?.Id ?? targetAgentName;
 
@@ -107,8 +107,8 @@ public class SubAgentDelegator
 
         // --- Resolve the target agent ---
         var agents = _serviceProvider.GetServices<IAgent>();
-        var targetAgent = agents.FirstOrDefault(a =>
-            string.Equals(a.Name, targetAgentName, StringComparison.OrdinalIgnoreCase));
+        var targetAgent = agents.FirstOrDefault(agent =>
+            string.Equals(agent.Name, targetAgentName, StringComparison.OrdinalIgnoreCase));
 
         if (targetAgent == null)
         {
@@ -116,7 +116,7 @@ public class SubAgentDelegator
                 "Sub-agent delegation failed: agent '{TargetAgent}' not found in DI container. " +
                 "Available agents: [{AvailableAgents}].",
                 targetAgentName,
-                string.Join(", ", agents.Select(a => a.Name)));
+                string.Join(", ", agents.Select(agent => agent.Name)));
 
             return SubAgentResult.Failed(
                 targetAgentName,
@@ -165,8 +165,8 @@ public class SubAgentDelegator
             // Collect the sub-agent's output from the blackboard
             var messages = blackboard.GetMessages();
             var subAgentOutput = messages
-                .Where(m => string.Equals(m.SourceAgent, targetAgentName, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(m => m.Timestamp)
+                .Where(message => string.Equals(message.SourceAgent, targetAgentName, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(message => message.Timestamp)
                 .FirstOrDefault()?.Content ?? string.Empty;
 
             AgentMetrics.SubAgentDuration.Record(stopwatch.Elapsed.TotalMilliseconds,
@@ -205,7 +205,7 @@ public class SubAgentDelegator
         {
             throw; // Re-throw parent cancellation
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
             stopwatch.Stop();
 
@@ -214,15 +214,15 @@ public class SubAgentDelegator
                 new KeyValuePair<string, object?>("sub.name", targetAgentName),
                 new KeyValuePair<string, object?>("status", "error"));
 
-            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
 
-            _logger.LogError(ex,
+            _logger.LogError(exception,
                 "Sub-agent '{TargetAgent}' failed with exception (parent: '{ParentAgent}').",
                 targetAgentName, parentAgentName);
 
             return SubAgentResult.Failed(
                 targetAgentName,
-                $"Sub-agent '{targetAgentName}' failed: {ex.Message}",
+                $"Sub-agent '{targetAgentName}' failed: {exception.Message}",
                 stopwatch.Elapsed.TotalMilliseconds);
         }
     }

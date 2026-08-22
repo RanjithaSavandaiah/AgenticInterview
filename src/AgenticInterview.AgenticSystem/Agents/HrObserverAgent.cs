@@ -113,7 +113,7 @@ You have access to tools. If you decide to use a tool, ensure you provide all re
 
                 // Count sentences (rough heuristic: split on sentence-ending punctuation)
                 var sentenceCount = output.Split(new[] { '.', '!', '?' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Count(s => s.Trim().Length > 5);
+                    .Count(sentence => sentence.Trim().Length > 5);
 
                 if (sentenceCount > 5)
                     return AgenticInterview.AgenticSystem.Core.SelfCorrectionValidationResult.Invalid(

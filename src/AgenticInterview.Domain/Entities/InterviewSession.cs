@@ -18,6 +18,11 @@ public class InterviewSession : BaseEntity, IAggregateRoot
 
     public Guid CandidateProfileId { get; private set; }
     public Guid JobDescriptionId { get; private set; }
+    /// <summary>
+    /// The authenticated user who initiated this interview session. 
+    /// Nullable for backward compatibility with sessions created before user auth was added.
+    /// </summary>
+    public Guid? UserId { get; private set; }
     public InterviewConfiguration Configuration { get; private set; }
     public InterviewSessionStatus Status { get; private set; }
     public AdaptiveDifficultyState DifficultyState { get; private set; }

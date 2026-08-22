@@ -1,16 +1,25 @@
 <div class="setup-container">
+  <!-- Ad banner (top, free users only) -->
+  <app-ad-banner adSlot="setup-top" adFormat="horizontal"></app-ad-banner>
+  
   <div class="setup-card">
     <h1>Agentic Interview Setup</h1>
-    <p class="subtitle">Upload the candidate's resume and the job description to start an autonomous interview.</p>
+    <p class="subtitle">Upload your resume and the job description to start a mock interview.</p>
     
+    <!-- Interview remaining counter -->
+    <div class="remaining-badge" *ngIf="auth.isFreeUser()">
+      🎯 {{ auth.user()?.remainingInterviewsToday }} of 3 free interviews remaining today
+      <a routerLink="/pricing" class="upgrade-link">Upgrade for unlimited →</a>
+    </div>
+
     <div class="error-message" *ngIf="errorMessage()">
       {{ errorMessage() }}
     </div>
 
     <div class="upload-section">
       <div class="upload-box">
-        <h3>1. Candidate Resume</h3>
-        <p>Upload a PDF or Word document containing the candidate's resume.</p>
+        <h3>1. Your Resume</h3>
+        <p>Upload a PDF or Word document containing your resume.</p>
         <input type="file" id="resumeUpload" (change)="onFileSelected($event, 'resume')" accept=".pdf,.doc,.docx,.txt" class="file-input" />
         <label for="resumeUpload" class="file-label">
           <span class="icon">📄</span>
@@ -20,7 +29,7 @@
 
       <div class="upload-box">
         <h3>2. Job Description</h3>
-        <p>Upload the job description document for the role.</p>
+        <p>Upload the job description for the role you're targeting.</p>
         <input type="file" id="jdUpload" (change)="onFileSelected($event, 'jd')" accept=".pdf,.doc,.docx,.txt" class="file-input" />
         <label for="jdUpload" class="file-label">
           <span class="icon">💼</span>
@@ -38,4 +47,7 @@
       <span *ngIf="isLoading()" class="spinner">⏳ Processing Documents...</span>
     </button>
   </div>
+
+  <!-- Ad banner (bottom, free users only) -->
+  <app-ad-banner adSlot="setup-bottom" adFormat="auto"></app-ad-banner>
 </div>

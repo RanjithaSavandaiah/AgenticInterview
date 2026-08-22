@@ -25,10 +25,10 @@ public class InterviewOrchestratorTests
     public InterviewOrchestratorTests()
     {
         _agent1Mock = new Mock<IAgent>();
-        _agent1Mock.SetupGet(a => a.Name).Returns("Agent 1");
+        _agent1Mock.SetupGet(agent => agent.Name).Returns("Agent 1");
 
         _agent2Mock = new Mock<IAgent>();
-        _agent2Mock.SetupGet(a => a.Name).Returns("Agent 2");
+        _agent2Mock.SetupGet(agent => agent.Name).Returns("Agent 2");
 
         _registry = new AgentCardRegistry();
         _chatClientMock = new Mock<IChatClient>();
@@ -56,8 +56,8 @@ public class InterviewOrchestratorTests
         await _sut.RunCycleAsync(blackboard);
 
         // Assert — with no active goal, the orchestrator runs all agents (fallback mode)
-        _agent1Mock.Verify(a => a.ExecuteAsync(blackboard, It.IsAny<CancellationToken>()), Times.Once);
-        _agent2Mock.Verify(a => a.ExecuteAsync(blackboard, It.IsAny<CancellationToken>()), Times.Once);
+        _agent1Mock.Verify(agent => agent.ExecuteAsync(blackboard, It.IsAny<CancellationToken>()), Times.Once);
+        _agent2Mock.Verify(agent => agent.ExecuteAsync(blackboard, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public class InterviewOrchestratorTests
         blackboard.Set("Goal_ClosingComplete", "true");
         int runCount = 0;
         
-        _agent1Mock.Setup(a => a.ExecuteAsync(blackboard, It.IsAny<CancellationToken>()))
+        _agent1Mock.Setup(agent => agent.ExecuteAsync(blackboard, It.IsAny<CancellationToken>()))
             .Callback(() =>
             {
                 runCount++;
@@ -96,10 +96,10 @@ public class InterviewOrchestratorTests
     {
         // Arrange — set up an agent whose name matches a goal's registered agent card
         var moderatorMock = new Mock<IAgent>();
-        moderatorMock.SetupGet(a => a.Name).Returns(AgenticConstants.ModeratorAgentName);
+        moderatorMock.SetupGet(agent => agent.Name).Returns(AgenticConstants.ModeratorAgentName);
 
         var techMock = new Mock<IAgent>();
-        techMock.SetupGet(a => a.Name).Returns(AgenticConstants.TechnicalInterviewerName);
+        techMock.SetupGet(agent => agent.Name).Returns(AgenticConstants.TechnicalInterviewerName);
 
         // Register agent cards so goal lookup finds them
         var registry = AgentCardRegistry.CreateDefault();
@@ -117,7 +117,7 @@ public class InterviewOrchestratorTests
         await orchestrator.RunCycleAsync(blackboard);
 
         // Assert — moderator matches "goal-intro", tech interviewer does NOT (it's for "goal-technical")
-        moderatorMock.Verify(a => a.ExecuteAsync(blackboard, It.IsAny<CancellationToken>()), Times.Once);
-        techMock.Verify(a => a.ExecuteAsync(blackboard, It.IsAny<CancellationToken>()), Times.Never);
+        moderatorMock.Verify(agent => agent.ExecuteAsync(blackboard, It.IsAny<CancellationToken>()), Times.Once);
+        techMock.Verify(agent => agent.ExecuteAsync(blackboard, It.IsAny<CancellationToken>()), Times.Never);
     }
 }

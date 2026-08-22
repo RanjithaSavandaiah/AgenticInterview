@@ -85,13 +85,13 @@ export const InterviewStore = signalStore(
         switchMap((sessionId) => 
           http.get<any[]>(`/api/interview/${sessionId}/messages`).pipe(
             tap((messages) => {
-              messages.forEach(m => {
+              messages.forEach(messageItem => {
                 patchState(store, (state) => ({
                   messages: [...state.messages, {
-                    sourceAgent: m.sourceAgent || 'System',
+                    sourceAgent: messageItem.sourceAgent || 'System',
                     type: 'SystemMessage',
-                    content: m.content,
-                    timestamp: m.timestamp || new Date().toISOString()
+                    content: messageItem.content,
+                    timestamp: messageItem.timestamp || new Date().toISOString()
                   } as InterviewMessage]
                 }));
               });

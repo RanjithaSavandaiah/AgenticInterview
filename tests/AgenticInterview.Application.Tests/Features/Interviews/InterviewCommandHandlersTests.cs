@@ -30,7 +30,7 @@ public class InterviewCommandHandlersTests
         var session = new InterviewSession(Guid.NewGuid(), Guid.NewGuid(), config);
         session.StartSession();
 
-        _repositoryMock.Setup(r => r.GetByIdAsync(sessionId, It.IsAny<CancellationToken>()))
+        _repositoryMock.Setup(repository => repository.GetByIdAsync(sessionId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(session);
 
         var handler = new ReportProctoringIncidentCommandHandler(_repositoryMock.Object, _unitOfWorkMock.Object);
@@ -39,15 +39,15 @@ public class InterviewCommandHandlersTests
         await handler.Handle(command, CancellationToken.None);
 
         Assert.Single(session.Incidents);
-        _repositoryMock.Verify(r => r.UpdateAsync(session, It.IsAny<CancellationToken>()), Times.Once);
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _repositoryMock.Verify(repository => repository.UpdateAsync(session, It.IsAny<CancellationToken>()), Times.Once);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task ReportProctoringIncident_InvalidSession_ThrowsArgumentException()
     {
         var sessionId = Guid.NewGuid();
-        _repositoryMock.Setup(r => r.GetByIdAsync(sessionId, It.IsAny<CancellationToken>()))
+        _repositoryMock.Setup(repository => repository.GetByIdAsync(sessionId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((InterviewSession?)null);
 
         var handler = new ReportProctoringIncidentCommandHandler(_repositoryMock.Object, _unitOfWorkMock.Object);
@@ -64,7 +64,7 @@ public class InterviewCommandHandlersTests
         var session = new InterviewSession(Guid.NewGuid(), Guid.NewGuid(), config);
         session.StartSession();
 
-        _repositoryMock.Setup(r => r.GetByIdAsync(sessionId, It.IsAny<CancellationToken>()))
+        _repositoryMock.Setup(repository => repository.GetByIdAsync(sessionId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(session);
 
         var handler = new SubmitInterviewScoreCommandHandler(_repositoryMock.Object, _unitOfWorkMock.Object);
@@ -75,7 +75,7 @@ public class InterviewCommandHandlersTests
         Assert.Equal(InterviewSessionStatus.Completed, session.Status);
         Assert.Equal(90, session.FinalScore?.Value);
         Assert.Equal("Strong Hire", session.Recommendation);
-        _repositoryMock.Verify(r => r.UpdateAsync(session, It.IsAny<CancellationToken>()), Times.Once);
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _repositoryMock.Verify(repository => repository.UpdateAsync(session, It.IsAny<CancellationToken>()), Times.Once);
+        _unitOfWorkMock.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 }

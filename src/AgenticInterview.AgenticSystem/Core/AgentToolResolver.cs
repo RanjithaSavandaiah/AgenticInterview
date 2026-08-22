@@ -36,7 +36,7 @@ public class AgentToolResolver
         System.IServiceProvider serviceProvider)
     {
         // Find the agent card by name
-        var card = _registry.GetAll().FirstOrDefault(c => c.Name == agentName);
+        var card = _registry.GetAll().FirstOrDefault(cardItem => cardItem.Name == agentName);
 
         if (card == null || card.Skills.Count == 0)
         {
@@ -46,7 +46,7 @@ public class AgentToolResolver
             return InterviewMcpToolFactory.CreateAllTools(toolLogger, serviceProvider);
         }
 
-        var skillIds = card.Skills.Select(s => s.Id).ToList();
+        var skillIds = card.Skills.Select(skill => skill.Id).ToList();
         var tools = InterviewMcpToolFactory.CreateToolsForSkills(toolLogger, serviceProvider, skillIds);
 
         _logger.LogInformation(

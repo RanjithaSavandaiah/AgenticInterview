@@ -15,7 +15,7 @@ public static class EmbeddingGeneratorConfiguration
         if (string.IsNullOrEmpty(geminiApiKey))
             throw new InvalidOperationException("Gemini API Key is required for embedding generation.");
 
-        services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(sp =>
+        services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(serviceProvider =>
         {
             var client = new OpenAI.OpenAIClient(
                 new System.ClientModel.ApiKeyCredential(geminiApiKey),

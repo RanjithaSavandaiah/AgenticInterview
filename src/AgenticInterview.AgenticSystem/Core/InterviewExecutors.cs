@@ -57,7 +57,7 @@ public class PhaseExecutor
             _requiredAgentNames.Concat(_alwaysActiveAgentNames),
             StringComparer.OrdinalIgnoreCase);
 
-        var activeAgents = allAgents.Where(a => activeNames.Contains(a.Name)).ToList();
+        var activeAgents = allAgents.Where(agent => activeNames.Contains(agent.Name)).ToList();
 
         foreach (var agent in activeAgents)
         {
@@ -104,7 +104,7 @@ public class PhaseExecutor
                 {
                     throw;
                 }
-                catch (Exception ex)
+                catch (Exception exception)
                 {
                     stopwatch.Stop();
                     AgentMetrics.AgentExecutionDuration.Record(stopwatch.Elapsed.TotalMilliseconds,
@@ -114,7 +114,7 @@ public class PhaseExecutor
                     if (retryAttempt < AgenticConstants.MaxAgentRetries)
                     {
                         var backoffMs = (int)Math.Pow(2, retryAttempt - 1) * 1000;
-                        _logger.LogWarning(ex,
+                        _logger.LogWarning(exception,
                             "Agent {AgentName} failed on attempt {Attempt}/{MaxAttempts}. Retrying in {BackoffMs}ms.",
                             agent.Name, retryAttempt, AgenticConstants.MaxAgentRetries, backoffMs);
                         AgentMetrics.SelfCorrectionAttempts.Add(1,
@@ -125,8 +125,8 @@ public class PhaseExecutor
                     }
                     else
                     {
-                        activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-                        _logger.LogError(ex,
+                        activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+                        _logger.LogError(exception,
                             "Agent {AgentName} exhausted all {MaxAttempts} retry attempts.",
                             agent.Name, AgenticConstants.MaxAgentRetries);
                         AgentMetrics.SelfCorrectionExhausted.Add(1,

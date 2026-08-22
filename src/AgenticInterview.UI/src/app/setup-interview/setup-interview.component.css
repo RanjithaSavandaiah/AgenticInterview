@@ -143,3 +143,32 @@ h1 {
   border-radius: 8px;
   margin-bottom: 1.5rem;
 }
+
+.remaining-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: rgba(109, 40, 217, 0.1);
+  border: 1px solid rgba(109, 40, 217, 0.2);
+  color: #c4b5fd;
+  padding: 0.75rem 1.25rem;
+  border-radius: 10px;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.upgrade-link {
+  color: #38bdf8;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.85rem;
+  transition: color 0.2s;
+}
+
+.upgrade-link:hover {
+  color: #7dd3fc;
+  text-decoration: underline;
+}
+

@@ -41,8 +41,8 @@ public class AgentCardRegistry
     /// </summary>
     public IEnumerable<AgentCard> FindBySkillTag(string tag)
     {
-        return _cards.Values.Where(c =>
-            c.Skills.Any(s => s.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)));
+        return _cards.Values.Where(card =>
+            card.Skills.Any(skill => skill.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)));
     }
 
     /// <summary>

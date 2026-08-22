@@ -1,0 +1,93 @@
+<div class="pricing-page">
+  <nav class="nav glass">
+    <a routerLink="/" class="nav-logo">
+      <span class="logo-icon">🤖</span>
+      <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
+    </a>
+    <div class="nav-links">
+      <a routerLink="/">Home</a>
+      <a routerLink="/about">About</a>
+      <a routerLink="/pricing">Pricing</a>
+      <a routerLink="/contact">Contact</a>
+      <ng-container *ngIf="!auth.isLoggedIn()">
+        <a routerLink="/login" class="nav-btn nav-btn-outline">Sign In</a>
+      </ng-container>
+      <ng-container *ngIf="auth.isLoggedIn()">
+        <a routerLink="/start" class="nav-btn nav-btn-primary">Start Interview</a>
+      </ng-container>
+    </div>
+  </nav>
+
+  <main class="pricing-main">
+    <h1 class="page-title">Choose Your <span class="gradient-text">Plan</span></h1>
+    <p class="page-subtitle">Start free. Upgrade anytime for unlimited access.</p>
+
+    <div class="current-plan" *ngIf="auth.isLoggedIn()">
+      <span class="plan-badge" [class.pro]="auth.isProUser()">
+        Current Plan: {{ auth.user()?.tier }}
+      </span>
+      <span class="remaining" *ngIf="auth.isFreeUser()">
+        {{ auth.user()?.remainingInterviewsToday }} / 3 free interviews remaining today
+      </span>
+    </div>
+
+    <div class="pricing-grid">
+      <!-- Free Tier -->
+      <div class="plan-card glass" [class.active]="auth.isFreeUser()">
+        <h2 class="plan-name">Free</h2>
+        <div class="plan-price"><span class="amount">$0</span><span class="period">/forever</span></div>
+        <p class="plan-desc">Perfect for getting started with mock interviews.</p>
+        <ul class="features-list">
+          <li><span class="check">✅</span> 3 mock interviews per day</li>
+          <li><span class="check">✅</span> Technical & behavioral questions</li>
+          <li><span class="check">✅</span> Voice-powered interaction</li>
+          <li><span class="check">✅</span> Live code editor (Monaco)</li>
+          <li><span class="check">✅</span> Basic evaluation report</li>
+          <li><span class="check">✅</span> Proctored environment</li>
+          <li><span class="check">✅</span> 30-minute interview duration</li>
+          <li class="disabled"><span class="x">❌</span> Ad-free experience</li>
+          <li class="disabled"><span class="x">❌</span> Extended 60-min interviews</li>
+          <li class="disabled"><span class="x">❌</span> Detailed scoring report</li>
+        </ul>
+        <a [routerLink]="auth.isLoggedIn() ? '/start' : '/register'" class="plan-btn btn-outline">
+          {{ auth.isFreeUser() ? 'Current Plan' : 'Get Started Free' }}
+        </a>
+      </div>
+
+      <!-- Pro Tier -->
+      <div class="plan-card glass featured" [class.active]="auth.isProUser()">
+        <div class="popular-tag">⭐ Most Popular</div>
+        <h2 class="plan-name pro-name">Pro</h2>
+        <div class="plan-price"><span class="amount">$9</span><span class="period">/month</span></div>
+        <p class="plan-desc">Unlimited practice for serious interview preparation.</p>
+        <ul class="features-list">
+          <li><span class="check">✅</span> <strong>Unlimited</strong> mock interviews</li>
+          <li><span class="check">✅</span> Technical & behavioral questions</li>
+          <li><span class="check">✅</span> Voice-powered interaction</li>
+          <li><span class="check">✅</span> Live code editor (Monaco)</li>
+          <li><span class="check">✅</span> <strong>Detailed</strong> evaluation report</li>
+          <li><span class="check">✅</span> Proctored environment</li>
+          <li><span class="check">✅</span> <strong>60-minute</strong> interview duration</li>
+          <li><span class="check">✅</span> <strong>No advertisements</strong></li>
+          <li><span class="check">✅</span> Priority AI responses</li>
+          <li><span class="check">✅</span> Interview history dashboard</li>
+        </ul>
+        <button class="plan-btn btn-primary" [disabled]="auth.isProUser()">
+          {{ auth.isProUser() ? 'Current Plan' : 'Upgrade to Pro' }}
+        </button>
+        <p class="coming-soon" *ngIf="!auth.isProUser()">Payment integration coming soon</p>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-links">
+        <a routerLink="/">Home</a>
+        <a routerLink="/about">About</a>
+        <a routerLink="/pricing">Pricing</a>
+        <a routerLink="/contact">Contact</a>
+      </div>
+      <p class="footer-copy">&copy; 2026 AgenticInterview. Built with multi-agent AI.</p>
+    </footer>
+  </main>
+</div>

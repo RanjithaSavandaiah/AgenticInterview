@@ -40,7 +40,7 @@ public class FallbackChatClientTests
         var messages = new[] { new ChatMessage(ChatRole.User, "Hello") };
         var expectedResponse = new ChatResponse(new[] { new ChatMessage(ChatRole.Assistant, "Hi") });
         
-        _primaryMock.Setup(c => c.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
+        _primaryMock.Setup(client => client.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(expectedResponse);
 
         // Act
@@ -48,8 +48,8 @@ public class FallbackChatClientTests
 
         // Assert
         Assert.Equal(expectedResponse, result);
-        _primaryMock.Verify(c => c.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Once);
-        _fallbackMock.Verify(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Never);
+        _primaryMock.Verify(client => client.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Once);
+        _fallbackMock.Verify(client => client.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -59,10 +59,10 @@ public class FallbackChatClientTests
         var messages = new[] { new ChatMessage(ChatRole.User, "Hello") };
         var fallbackResponse = new ChatResponse(new[] { new ChatMessage(ChatRole.Assistant, "Fallback Hi") });
 
-        _primaryMock.Setup(c => c.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
+        _primaryMock.Setup(client => client.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Some random unhandled exception"));
             
-        _fallbackMock.Setup(c => c.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
+        _fallbackMock.Setup(client => client.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(fallbackResponse);
 
         // Act
@@ -70,8 +70,8 @@ public class FallbackChatClientTests
 
         // Assert
         Assert.Equal(fallbackResponse, result);
-        _primaryMock.Verify(c => c.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Once);
-        _fallbackMock.Verify(c => c.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Once);
+        _primaryMock.Verify(client => client.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Once);
+        _fallbackMock.Verify(client => client.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -81,10 +81,10 @@ public class FallbackChatClientTests
         var messages = new[] { new ChatMessage(ChatRole.User, "Hello") };
         var fallbackResponse = new ChatResponse(new[] { new ChatMessage(ChatRole.Assistant, "Fallback Hi") });
 
-        _primaryMock.Setup(c => c.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
+        _primaryMock.Setup(client => client.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new Exception("429 Too Many Requests"));
             
-        _fallbackMock.Setup(c => c.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
+        _fallbackMock.Setup(client => client.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(fallbackResponse);
 
         // Act
@@ -92,7 +92,7 @@ public class FallbackChatClientTests
 
         // Assert
         Assert.Equal(fallbackResponse, result);
-        _primaryMock.Verify(c => c.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Exactly(3));
-        _fallbackMock.Verify(c => c.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Once);
+        _primaryMock.Verify(client => client.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Exactly(3));
+        _fallbackMock.Verify(client => client.GetResponseAsync(messages, It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

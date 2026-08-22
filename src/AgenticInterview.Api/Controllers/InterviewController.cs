@@ -47,10 +47,10 @@ public class InterviewController : ControllerBase
     {
         var blackboard = blackboardManager.GetOrCreate(sessionId);
         var messages = blackboard.GetMessages();
-        var dtos = System.Linq.Enumerable.Select(messages, m => new {
-            sourceAgent = m.SourceAgent,
-            content = m.Content,
-            timestamp = m.Timestamp.ToString("O")
+        var dtos = System.Linq.Enumerable.Select(messages, message => new {
+            sourceAgent = message.SourceAgent,
+            content = message.Content,
+            timestamp = message.Timestamp.ToString("O")
         });
         return Ok(dtos);
     }

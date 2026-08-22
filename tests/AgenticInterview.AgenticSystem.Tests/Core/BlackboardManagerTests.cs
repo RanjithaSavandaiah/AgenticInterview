@@ -21,9 +21,9 @@ public class BlackboardManagerTests
         
         var scopeFactoryMock = new Mock<IServiceScopeFactory>();
         var scopeMock = new Mock<IServiceScope>();
-        scopeMock.Setup(s => s.ServiceProvider).Returns(_serviceProviderMock.Object);
-        scopeFactoryMock.Setup(f => f.CreateScope()).Returns(scopeMock.Object);
-        _serviceProviderMock.Setup(sp => sp.GetService(typeof(IServiceScopeFactory))).Returns(scopeFactoryMock.Object);
+        scopeMock.Setup(scope => scope.ServiceProvider).Returns(_serviceProviderMock.Object);
+        scopeFactoryMock.Setup(factory => factory.CreateScope()).Returns(scopeMock.Object);
+        _serviceProviderMock.Setup(serviceProvider => serviceProvider.GetService(typeof(IServiceScopeFactory))).Returns(scopeFactoryMock.Object);
 
         _sut = new BlackboardManager(_serviceProviderMock.Object, _loggerMock.Object);
     }

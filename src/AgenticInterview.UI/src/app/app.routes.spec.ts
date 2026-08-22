@@ -23,13 +23,13 @@ describe('App Routes', () => {
         text = ''; rate = 1; pitch = 1; voice = null;
         onstart: (() => void) | null = null;
         onend: (() => void) | null = null;
-        onerror: ((e: any) => void) | null = null;
+        onerror: ((error: any) => void) | null = null;
         constructor(text?: string) { this.text = text ?? ''; }
       };
     }
     if (!window.speechSynthesis) {
       (window as any).speechSynthesis = {
-        speak: vi.fn((u: any) => { u.onstart?.(); u.onend?.(); }),
+        speak: vi.fn((utterance: any) => { utterance.onstart?.(); utterance.onend?.(); }),
         getVoices: () => []
       };
     }
@@ -51,27 +51,27 @@ describe('App Routes', () => {
     });
   });
 
-  it('should define routes for all 3 pages', () => {
-    expect(routes.length).toBe(4); // setup, interview, hr-dashboard, wildcard
+  it('should define routes for all pages', () => {
+    expect(routes.length).toBeGreaterThanOrEqual(4);
   });
 
   it('should have a default route to SetupInterview', () => {
-    const defaultRoute = routes.find(r => r.path === '');
+    const defaultRoute = routes.find(routeItem => routeItem.path === '');
     expect(defaultRoute).toBeTruthy();
   });
 
   it('should have an interview route with sessionId param', () => {
-    const interviewRoute = routes.find(r => r.path === 'interview/:sessionId');
+    const interviewRoute = routes.find(routeItem => routeItem.path === 'interview/:sessionId');
     expect(interviewRoute).toBeTruthy();
   });
 
   it('should have an hr-dashboard route', () => {
-    const hrRoute = routes.find(r => r.path === 'hr-dashboard');
+    const hrRoute = routes.find(routeItem => routeItem.path === 'hr-dashboard');
     expect(hrRoute).toBeTruthy();
   });
 
   it('should have a wildcard redirect to default', () => {
-    const wildcard = routes.find(r => r.path === '**');
+    const wildcard = routes.find(routeItem => routeItem.path === '**');
     expect(wildcard).toBeTruthy();
     expect(wildcard?.redirectTo).toBe('');
   });

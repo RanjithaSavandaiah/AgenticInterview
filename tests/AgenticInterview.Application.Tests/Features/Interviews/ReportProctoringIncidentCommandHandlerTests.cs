@@ -30,7 +30,7 @@ public class ReportProctoringIncidentCommandHandlerTests
     {
         // Arrange
         var command = new ReportProctoringIncidentCommand(Guid.NewGuid(), ProctoringViolationType.TabSwitch, "Left window", true);
-        _interviewRepoMock.Setup(r => r.GetByIdAsync(command.SessionId, It.IsAny<CancellationToken>()))
+        _interviewRepoMock.Setup(interviewRepo => interviewRepo.GetByIdAsync(command.SessionId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((InterviewSession?)null);
 
         // Act & Assert
@@ -46,7 +46,7 @@ public class ReportProctoringIncidentCommandHandlerTests
         var session = new InterviewSession(Guid.NewGuid(), Guid.NewGuid(), config);
         session.StartSession();
 
-        _interviewRepoMock.Setup(r => r.GetByIdAsync(command.SessionId, It.IsAny<CancellationToken>()))
+        _interviewRepoMock.Setup(interviewRepo => interviewRepo.GetByIdAsync(command.SessionId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(session);
 
         // Act
@@ -54,7 +54,7 @@ public class ReportProctoringIncidentCommandHandlerTests
 
         // Assert
         Assert.Single(session.Incidents);
-        _interviewRepoMock.Verify(r => r.UpdateAsync(session, It.IsAny<CancellationToken>()), Times.Once);
-        _uowMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _interviewRepoMock.Verify(interviewRepo => interviewRepo.UpdateAsync(session, It.IsAny<CancellationToken>()), Times.Once);
+        _uowMock.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 }

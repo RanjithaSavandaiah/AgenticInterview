@@ -56,7 +56,7 @@ public class LocalRecordingStorageService : IRecordingStorageService
         if (!Directory.Exists(sessionDir))
             return Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
 
-        var files = Directory.GetFiles(sessionDir).Select(Path.GetFileName).Where(f => f != null).ToList();
+        var files = Directory.GetFiles(sessionDir).Select(Path.GetFileName).Where(fileName => fileName != null).ToList();
         return Task.FromResult<IReadOnlyList<string>>(files!);
     }
 }

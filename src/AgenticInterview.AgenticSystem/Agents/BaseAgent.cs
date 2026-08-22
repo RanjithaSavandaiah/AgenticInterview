@@ -174,11 +174,11 @@ public abstract class BaseAgent : IAgent
             async (query, cancellationToken) =>
             {
                 var results = await ResumeRagService.SearchAllAsync(query, topK: 5, cancellationToken);
-                return results.Select(r => new TextSearchProvider.TextSearchResult
+                return results.Select(result => new TextSearchProvider.TextSearchResult
                 {
-                    Text = r.Text,
-                    SourceName = $"Resume: {r.CandidateId}",
-                    SourceLink = $"candidate://{r.CandidateId}"
+                    Text = result.Text,
+                    SourceName = $"Resume: {result.CandidateId}",
+                    SourceLink = $"candidate://{result.CandidateId}"
                 });
             },
             new TextSearchProviderOptions

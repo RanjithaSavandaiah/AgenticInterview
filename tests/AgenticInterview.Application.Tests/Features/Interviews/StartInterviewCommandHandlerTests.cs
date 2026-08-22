@@ -42,7 +42,7 @@ public class StartInterviewCommandHandlerTests
     {
         // Arrange
         var command = new StartInterviewCommand(Guid.NewGuid(), Guid.NewGuid());
-        _candidateRepoMock.Setup(r => r.GetByIdAsync(command.CandidateId, It.IsAny<CancellationToken>()))
+        _candidateRepoMock.Setup(candidateRepo => candidateRepo.GetByIdAsync(command.CandidateId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((CandidateProfile?)null);
 
         // Act & Assert
@@ -58,9 +58,9 @@ public class StartInterviewCommandHandlerTests
         var candidate = new CandidateProfile("John", "john@example.com", "Resume");
         var job = new JobDescriptionProfile("Dev", TargetJobRole.Backend, "JD");
         
-        _candidateRepoMock.Setup(r => r.GetByIdAsync(command.CandidateId, It.IsAny<CancellationToken>()))
+        _candidateRepoMock.Setup(candidateRepo => candidateRepo.GetByIdAsync(command.CandidateId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(candidate);
-        _jobRepoMock.Setup(r => r.GetByIdAsync(command.JobDescriptionId, It.IsAny<CancellationToken>()))
+        _jobRepoMock.Setup(jobRepo => jobRepo.GetByIdAsync(command.JobDescriptionId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(job);
 
         // Act
@@ -68,8 +68,8 @@ public class StartInterviewCommandHandlerTests
 
         // Assert
         Assert.NotEqual(Guid.Empty, result);
-        _interviewRepoMock.Verify(r => r.AddAsync(It.Is<InterviewSession>(s => s.CandidateProfileId == command.CandidateId), It.IsAny<CancellationToken>()), Times.Once);
-        _uowMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-        _mediatorMock.Verify(m => m.Publish(It.Is<InterviewSessionStartedEvent>(e => e.SessionId == result), It.IsAny<CancellationToken>()), Times.Once);
+        _interviewRepoMock.Verify(interviewRepo => interviewRepo.AddAsync(It.Is<InterviewSession>(session => session.CandidateProfileId == command.CandidateId), It.IsAny<CancellationToken>()), Times.Once);
+        _uowMock.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _mediatorMock.Verify(mediator => mediator.Publish(It.Is<InterviewSessionStartedEvent>(startedEvent => startedEvent.SessionId == result), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

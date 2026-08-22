@@ -48,17 +48,17 @@ public class UploadAndStartCommandHandlerTests
         var jdStream = new MemoryStream();
         var command = new UploadAndStartCommand("resume.pdf", resumeStream, "job.pdf", jdStream);
 
-        _docServiceMock.Setup(d => d.ExtractTextFromPdfAsync(resumeStream, It.IsAny<CancellationToken>()))
+        _docServiceMock.Setup(docService => docService.ExtractTextFromPdfAsync(resumeStream, It.IsAny<CancellationToken>()))
             .ReturnsAsync("John Doe's Resume Text");
-        _docServiceMock.Setup(d => d.ExtractTextFromPdfAsync(jdStream, It.IsAny<CancellationToken>()))
+        _docServiceMock.Setup(docService => docService.ExtractTextFromPdfAsync(jdStream, It.IsAny<CancellationToken>()))
             .ReturnsAsync("Software Engineer Job Description");
 
         var chatResponse = new ChatResponse(new[] { new ChatMessage(ChatRole.Assistant, "John Doe") });
-        _chatClientMock.Setup(c => c.GetResponseAsync(It.IsAny<IList<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
+        _chatClientMock.Setup(chatClient => chatClient.GetResponseAsync(It.IsAny<IList<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(chatResponse);
 
         var expectedSessionId = Guid.NewGuid();
-        _mediatorMock.Setup(m => m.Send(It.IsAny<StartInterviewCommand>(), It.IsAny<CancellationToken>()))
+        _mediatorMock.Setup(mediator => mediator.Send(It.IsAny<StartInterviewCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(expectedSessionId);
 
         // Act
@@ -67,8 +67,8 @@ public class UploadAndStartCommandHandlerTests
         // Assert
         Assert.Equal(expectedSessionId, result);
 
-        _candidateRepoMock.Verify(r => r.AddAsync(It.Is<CandidateProfile>(c => c.Name == "John Doe" && c.ResumeTextContent == "John Doe's Resume Text"), It.IsAny<CancellationToken>()), Times.Once);
-        _jobRepoMock.Verify(r => r.AddAsync(It.Is<JobDescriptionProfile>(j => j.Title == "job" && j.DescriptionTextContent == "Software Engineer Job Description"), It.IsAny<CancellationToken>()), Times.Once);
-        _mediatorMock.Verify(m => m.Send(It.IsAny<StartInterviewCommand>(), It.IsAny<CancellationToken>()), Times.Once);
+        _candidateRepoMock.Verify(candidateRepo => candidateRepo.AddAsync(It.Is<CandidateProfile>(candidate => candidate.Name == "John Doe" && candidate.ResumeTextContent == "John Doe's Resume Text"), It.IsAny<CancellationToken>()), Times.Once);
+        _jobRepoMock.Verify(jobRepo => jobRepo.AddAsync(It.Is<JobDescriptionProfile>(job => job.Title == "job" && job.DescriptionTextContent == "Software Engineer Job Description"), It.IsAny<CancellationToken>()), Times.Once);
+        _mediatorMock.Verify(mediator => mediator.Send(It.IsAny<StartInterviewCommand>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

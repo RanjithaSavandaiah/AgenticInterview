@@ -1,0 +1,22 @@
+.ad-container {
+  text-align: center;
+  margin: 1rem 0;
+  position: relative;
+  min-height: 90px;
+  background: rgba(19, 20, 31, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ad-label {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  font-size: 0.65rem;
+  color: #4a4a5a;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.ad-auto { min-height: 100px; }
+.ad-rectangle { min-height: 250px; max-width: 336px; margin: 1rem auto; }
+.ad-horizontal { min-height: 90px; }

@@ -60,8 +60,8 @@ public class ResumeRagService : IResumeRagService
         // Chunk the resume into meaningful segments (sentences/paragraphs > 20 chars)
         var chunks = resumeText
             .Split(['\n', '\r', '.'], StringSplitOptions.RemoveEmptyEntries)
-            .Where(x => x.Trim().Length > 20)
-            .Select(x => x.Trim())
+            .Where(chunk => chunk.Trim().Length > 20)
+            .Select(chunk => chunk.Trim())
             .ToList();
 
         if (chunks.Count == 0)
@@ -106,7 +106,7 @@ public class ResumeRagService : IResumeRagService
         // Search with candidate filter for scoped results
         var searchOptions = new VectorSearchOptions<ResumeChunkRecord>
         {
-            Filter = r => r.CandidateId == candidateId
+            Filter = record => record.CandidateId == candidateId
         };
 
         var chunks = new List<string>();

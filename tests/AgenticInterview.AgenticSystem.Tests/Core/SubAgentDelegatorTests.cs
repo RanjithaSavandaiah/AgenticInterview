@@ -48,9 +48,9 @@ public class SubAgentDelegatorTests
     {
         // Arrange
         var codeExecutionMock = new Mock<IAgent>();
-        codeExecutionMock.SetupGet(a => a.Name).Returns(AgenticConstants.CodeExecutionAgentName);
+        codeExecutionMock.SetupGet(agent => agent.Name).Returns(AgenticConstants.CodeExecutionAgentName);
         codeExecutionMock
-            .Setup(a => a.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()))
+            .Setup(agent => agent.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()))
             .Callback<InterviewBlackboard, CancellationToken>((bb, _) =>
             {
                 // Simulate the sub-agent posting output to the blackboard
@@ -89,7 +89,7 @@ public class SubAgentDelegatorTests
     {
         // Arrange
         var agentMock = new Mock<IAgent>();
-        agentMock.SetupGet(a => a.Name).Returns(AgenticConstants.CodeExecutionAgentName);
+        agentMock.SetupGet(agent => agent.Name).Returns(AgenticConstants.CodeExecutionAgentName);
 
         var sp = CreateServiceProviderWithAgents(agentMock.Object);
         var delegator = new SubAgentDelegator(sp, _registry, _loggerMock.Object);
@@ -117,7 +117,7 @@ public class SubAgentDelegatorTests
         Assert.Contains("maximum nesting depth", result.ErrorMessage);
 
         // The target agent should NOT have been executed
-        agentMock.Verify(a => a.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()), Times.Never);
+        agentMock.Verify(agent => agent.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // -----------------------------------------------------------------------
@@ -130,9 +130,9 @@ public class SubAgentDelegatorTests
         // Arrange — create a sub-agent that throws OperationCanceledException
         // to simulate a timeout (the internal timeout CTS was cancelled, not the parent)
         var slowAgentMock = new Mock<IAgent>();
-        slowAgentMock.SetupGet(a => a.Name).Returns(AgenticConstants.CodeExecutionAgentName);
+        slowAgentMock.SetupGet(agent => agent.Name).Returns(AgenticConstants.CodeExecutionAgentName);
         slowAgentMock
-            .Setup(a => a.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()))
+            .Setup(agent => agent.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()))
             .Returns<InterviewBlackboard, CancellationToken>(async (_, ct) =>
             {
                 // Simulate the sub-agent running until its timeout CTS fires
@@ -154,9 +154,9 @@ public class SubAgentDelegatorTests
         // The real timeout test needs the internal CTS, which we can't control externally.
         // So let's simulate it: the agent throws TaskCanceledException explicitly.
         var explicitTimeoutAgentMock = new Mock<IAgent>();
-        explicitTimeoutAgentMock.SetupGet(a => a.Name).Returns(AgenticConstants.CodeExecutionAgentName);
+        explicitTimeoutAgentMock.SetupGet(agent => agent.Name).Returns(AgenticConstants.CodeExecutionAgentName);
         explicitTimeoutAgentMock
-            .Setup(a => a.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()))
+            .Setup(agent => agent.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new OperationCanceledException("The operation was canceled."));
 
         var sp2 = CreateServiceProviderWithAgents(explicitTimeoutAgentMock.Object);
@@ -185,7 +185,7 @@ public class SubAgentDelegatorTests
         // Arrange — Technical Interviewer can delegate to code-execution and web-search,
         // but NOT to hr-observer
         var hrAgentMock = new Mock<IAgent>();
-        hrAgentMock.SetupGet(a => a.Name).Returns(AgenticConstants.HrObserverAgentName);
+        hrAgentMock.SetupGet(agent => agent.Name).Returns(AgenticConstants.HrObserverAgentName);
 
         var sp = CreateServiceProviderWithAgents(hrAgentMock.Object);
         var delegator = new SubAgentDelegator(sp, _registry, _loggerMock.Object);
@@ -203,7 +203,7 @@ public class SubAgentDelegatorTests
         Assert.Contains("not authorized", result.ErrorMessage);
 
         // The target agent should NOT have been executed
-        hrAgentMock.Verify(a => a.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()), Times.Never);
+        hrAgentMock.Verify(agent => agent.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // -----------------------------------------------------------------------
@@ -215,9 +215,9 @@ public class SubAgentDelegatorTests
     {
         // Arrange
         var failingAgentMock = new Mock<IAgent>();
-        failingAgentMock.SetupGet(a => a.Name).Returns(AgenticConstants.CodeExecutionAgentName);
+        failingAgentMock.SetupGet(agent => agent.Name).Returns(AgenticConstants.CodeExecutionAgentName);
         failingAgentMock
-            .Setup(a => a.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()))
+            .Setup(agent => agent.ExecuteAsync(It.IsAny<InterviewBlackboard>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("LLM API call failed"));
 
         var sp = CreateServiceProviderWithAgents(failingAgentMock.Object);

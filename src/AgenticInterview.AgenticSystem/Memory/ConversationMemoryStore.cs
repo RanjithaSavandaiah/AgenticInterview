@@ -17,7 +17,7 @@ public class ConversationMemoryStore : IConversationMemoryStore
 
     public Task SaveMemoryAsync(string sessionId, string memoryKey, string memoryText)
     {
-        var memoryList = _sessionMemories.GetOrAdd(sessionId, _ => new List<AgentMemory>());
+        var memoryList = _sessionMemories.GetOrAdd(sessionId, _sessionId => new List<AgentMemory>());
         memoryList.Add(new AgentMemory { Key = memoryKey, Text = memoryText, Timestamp = System.DateTime.UtcNow });
         return Task.CompletedTask;
     }
@@ -31,15 +31,15 @@ public class ConversationMemoryStore : IConversationMemoryStore
         
         // Retrieve top matches using basic keyword overlap (simulating Semantic Search for prototype)
         var results = memories
-            .Select(m => new 
+            .Select(memory => new 
             {
-                m.Text,
-                Score = queryTerms.Count(qt => m.Text.ToLowerInvariant().Contains(qt))
+                memory.Text,
+                Score = queryTerms.Count(queryTerm => memory.Text.ToLowerInvariant().Contains(queryTerm))
             })
-            .Where(x => x.Score > 0)
-            .OrderByDescending(x => x.Score)
+            .Where(scoredMemory => scoredMemory.Score > 0)
+            .OrderByDescending(scoredMemory => scoredMemory.Score)
             .Take(3)
-            .Select(x => x.Text);
+            .Select(scoredMemory => scoredMemory.Text);
 
         return Task.FromResult(results);
     }

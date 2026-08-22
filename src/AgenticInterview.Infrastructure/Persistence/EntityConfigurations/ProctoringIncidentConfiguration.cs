@@ -8,6 +8,6 @@ public class ProctoringIncidentConfiguration : IEntityTypeConfiguration<Proctori
 {
     public void Configure(EntityTypeBuilder<ProctoringIncident> builder)
     {
-        builder.HasKey(x => x.Id);
+        builder.HasKey(incident => incident.Id);
     }
 }

@@ -12,8 +12,8 @@ public class WorkflowVisualizationTests
 
         Assert.NotEmpty(graph.Nodes);
         Assert.NotEmpty(graph.Edges);
-        Assert.Contains(graph.Nodes, n => n.IsStart && n.Id == "dispatcher");
-        Assert.Contains(graph.Nodes, n => n.IsFanIn && n.Id == "fan_in_evaluator");
+        Assert.Contains(graph.Nodes, node => node.IsStart && node.Id == "dispatcher");
+        Assert.Contains(graph.Nodes, node => node.IsFanIn && node.Id == "fan_in_evaluator");
     }
 
     [Fact]

@@ -31,7 +31,7 @@ public class InterviewControllerTests
         var request = new StartInterviewRequest(Guid.NewGuid(), Guid.NewGuid());
         var expectedSessionId = Guid.NewGuid();
 
-        _mediatorMock.Setup(m => m.Send(It.IsAny<StartInterviewCommand>(), It.IsAny<CancellationToken>()))
+        _mediatorMock.Setup(mediator => mediator.Send(It.IsAny<StartInterviewCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(expectedSessionId);
 
         // Act
@@ -52,7 +52,7 @@ public class InterviewControllerTests
         var sessionId = Guid.NewGuid();
         var request = new SubmitScoreRequest(85, "Strong Hire");
 
-        _mediatorMock.Setup(m => m.Send(It.IsAny<SubmitInterviewScoreCommand>(), It.IsAny<CancellationToken>()))
+        _mediatorMock.Setup(mediator => mediator.Send(It.IsAny<SubmitInterviewScoreCommand>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         // Act
@@ -70,7 +70,7 @@ public class InterviewControllerTests
         var sessionId = Guid.NewGuid();
         var request = new ProctoringIncidentRequest("TabSwitch", "User switched tab", true);
 
-        _mediatorMock.Setup(m => m.Send(It.IsAny<ReportProctoringIncidentCommand>(), It.IsAny<CancellationToken>()))
+        _mediatorMock.Setup(mediator => mediator.Send(It.IsAny<ReportProctoringIncidentCommand>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         // Act
@@ -92,7 +92,7 @@ public class InterviewControllerTests
         var message = new BlackboardMessage("TestAgent", "Hello", DateTime.UtcNow);
         blackboard.AddMessage(message);
 
-        blackboardManagerMock.Setup(bm => bm.GetOrCreate(sessionId)).Returns(blackboard);
+        blackboardManagerMock.Setup(manager => manager.GetOrCreate(sessionId)).Returns(blackboard);
 
         // Act
         var result = _sut.GetMessages(sessionId, blackboardManagerMock.Object) as OkObjectResult;

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: agentic-interview
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: AI__GeminiApiKey
+        sync: false
+      - key: AI__GroqApiKey
+        sync: false
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production

@@ -25,7 +25,7 @@ public class HrDashboardHubTests
         
         _clientProxyMock = new Mock<IClientProxy>();
         _clientsMock = new Mock<IHubCallerClients>();
-        _clientsMock.Setup(c => c.All).Returns(_clientProxyMock.Object);
+        _clientsMock.Setup(clients => clients.All).Returns(_clientProxyMock.Object);
 
         var guardrails = new AgentGuardrails(new Mock<ILogger<AgentGuardrails>>().Object);
 
@@ -42,7 +42,7 @@ public class HrDashboardHubTests
         var sessionId = Guid.NewGuid();
         var blackboard = new InterviewBlackboard(sessionId);
         blackboard.Set("ProctoringStrikeCount", 1);
-        _blackboardManagerMock.Setup(m => m.GetOrCreate(sessionId)).Returns(blackboard);
+        _blackboardManagerMock.Setup(manager => manager.GetOrCreate(sessionId)).Returns(blackboard);
 
         // Act
         await _sut.SendInterviewUpdate(sessionId.ToString(), "[MALPRACTICE] TAB_SWITCH");
@@ -59,7 +59,7 @@ public class HrDashboardHubTests
         var sessionId = Guid.NewGuid();
         var blackboard = new InterviewBlackboard(sessionId);
         blackboard.Set("ProctoringStrikeCount", 2); // Next one will be 3rd
-        _blackboardManagerMock.Setup(m => m.GetOrCreate(sessionId)).Returns(blackboard);
+        _blackboardManagerMock.Setup(manager => manager.GetOrCreate(sessionId)).Returns(blackboard);
 
         // Act
         await _sut.SendInterviewUpdate(sessionId.ToString(), "[MALPRACTICE] WINDOW_BLUR");
@@ -69,7 +69,7 @@ public class HrDashboardHubTests
         Assert.Equal("Terminated", blackboard.Get<string>("SessionStatus"));
         
         // Verify SignalR SendAsync was called. SendAsync is an extension method over SendCoreAsync.
-        _clientProxyMock.Verify(c => c.SendCoreAsync(
+        _clientProxyMock.Verify(clientProxy => clientProxy.SendCoreAsync(
             "ReceiveUpdate", 
             It.Is<object[]>(args => args.Length == 2 && args[0].ToString() == sessionId.ToString() && (args[1].ToString() ?? string.Empty).Contains("StatusChanged")), 
             It.IsAny<CancellationToken>()), Times.Once);

@@ -34,7 +34,7 @@ public class CachedChatClientDecoratorTests : IDisposable
         var messages = new[] { new ChatMessage(ChatRole.User, "Hello") };
         var expectedResponse = new ChatResponse(new[] { new ChatMessage(ChatRole.Assistant, "Hi") });
 
-        _innerClientMock.Setup(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
+        _innerClientMock.Setup(client => client.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(expectedResponse);
 
         // Act
@@ -46,7 +46,7 @@ public class CachedChatClientDecoratorTests : IDisposable
         Assert.Equal(expectedResponse, result2);
         
         // Inner client should only be called once due to caching
-        _innerClientMock.Verify(c => c.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Once);
+        _innerClientMock.Verify(client => client.GetResponseAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatOptions>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     public void Dispose()

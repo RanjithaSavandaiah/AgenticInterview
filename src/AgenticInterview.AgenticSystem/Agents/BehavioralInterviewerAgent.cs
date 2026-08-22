@@ -88,7 +88,7 @@ CRITICAL RULE 1: You are roleplaying as the interviewer. You MUST ONLY output th
         var memoryContext = string.Join("\n", relevantMemories);
 
         var userPrompt = string.IsNullOrWhiteSpace(currentTranscript)
-            ? $"This is the very beginning of the interview. Greet {candidateName} by name, introduce yourself as the AI Interviewer, and ask an introductory question (e.g., 'Tell me about yourself and your background.')."
+            ? $"This is the very beginning of the interview with {candidateName}. The candidate has just joined and received a welcome message. Now it's your turn to start the conversation naturally. Greet {candidateName} warmly by name, introduce yourself briefly as their AI interviewer, and ask them to tell you about themselves — their background, experience, and what excites them about this role. Keep it conversational and friendly, like a real interview. Example: 'Hi {candidateName}, great to have you here today! I'd love to start by getting to know you a little better. Could you tell me about yourself — your background, your experience, and what drew you to this opportunity?'"
             : $"JD: {jobDescription}\nResume: {candidateResume}\n{(string.IsNullOrWhiteSpace(memoryContext) ? "" : $"\nRelevant context from previous interactions:\n{memoryContext}")}\n\nTranscript so far:\n{currentTranscript}";
 
         // Self-correcting loop: validates the LLM output is a proper behavioral question

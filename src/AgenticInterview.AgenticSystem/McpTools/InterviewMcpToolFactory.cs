@@ -24,7 +24,7 @@ public static class InterviewMcpToolFactory
     public static IList<AITool> CreateAllTools(ILogger logger, IServiceProvider serviceProvider)
     {
         return GetAllToolDefinitions(logger, serviceProvider)
-            .Select(d => d.Tool)
+            .Select(definition => definition.Tool)
             .ToList();
     }
 
@@ -42,8 +42,8 @@ public static class InterviewMcpToolFactory
         var skillSet = new HashSet<string>(skillIds, StringComparer.OrdinalIgnoreCase);
         
         return GetAllToolDefinitions(logger, serviceProvider)
-            .Where(d => d.SkillIds.Any(s => skillSet.Contains(s)))
-            .Select(d => d.Tool)
+            .Where(definition => definition.SkillIds.Any(skillId => skillSet.Contains(skillId)))
+            .Select(definition => definition.Tool)
             .ToList();
     }
 
@@ -119,13 +119,13 @@ public static class InterviewMcpToolFactory
                 
                 var questionBank = serviceProvider.GetRequiredService<ICachedQuestionBankService>();
                 
-                var diffEnum = Enum.TryParse<QuestionDifficultyLevel>(difficulty, true, out var d) 
-                    ? d 
+                var diffEnum = Enum.TryParse<QuestionDifficultyLevel>(difficulty, true, out var parsedDifficulty) 
+                    ? parsedDifficulty 
                     : QuestionDifficultyLevel.Medium;
                     
                 var questions = await questionBank.GetQuestionsAsync(diffEnum);
                 
-                var matchingQuestion = questions.FirstOrDefault(x => x.Content.Contains(topic, StringComparison.OrdinalIgnoreCase)) 
+                var matchingQuestion = questions.FirstOrDefault(questionItem => questionItem.Content.Contains(topic, StringComparison.OrdinalIgnoreCase)) 
                                        ?? questions.FirstOrDefault();
                                        
                 return matchingQuestion?.Content ?? $"[{difficulty}] Explain the SOLID principles and how they apply to {topic}.";
@@ -148,8 +148,8 @@ public static class InterviewMcpToolFactory
                 {
                     var mediator = serviceProvider.GetRequiredService<MediatR.IMediator>();
                     
-                    var violationType = Enum.TryParse<ProctoringViolationType>(eventType, true, out var t) 
-                        ? t : ProctoringViolationType.BlockedKeyboardShortcut;
+                    var violationType = Enum.TryParse<ProctoringViolationType>(eventType, true, out var parsedViolationType) 
+                        ? parsedViolationType : ProctoringViolationType.BlockedKeyboardShortcut;
                         
                     await mediator.Send(new AgenticInterview.Application.Features.Interviews.Commands.ReportProctoringIncidentCommand(
                         parsedSessionId, violationType, details, true));

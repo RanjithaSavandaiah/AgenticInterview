@@ -115,6 +115,28 @@ public class HrDashboardHub : Hub
         {
             var blackboard = _blackboardManager.GetOrCreate(sessionGuid);
             blackboard.Set(AgenticConstants.CandidateJoinedKey, true);
+
+            // Send an immediate welcome message so the interview doesn't start cold.
+            // This gives the candidate a warm introduction while the AI agents spin up.
+            var candidateName = blackboard.Get<string>(AgenticConstants.CandidateNameKey) ?? "there";
+            var welcomeMessage = $"Hello {candidateName}! Welcome to your interview session. " +
+                                 "I'm your AI Interview Assistant, powered by an advanced multi-agent system designed to conduct fair and thorough interviews. " +
+                                 "We'll start with a brief introduction, then move through technical and behavioral questions at a comfortable pace. " +
+                                 "Please speak naturally — I'm listening and will guide you through each step. Let's begin!";
+
+            blackboard.AddMessage(new BlackboardMessage(AgenticConstants.ModeratorAgentName, welcomeMessage, DateTime.UtcNow));
+
+            var currentTranscript = blackboard.Get<string>(AgenticConstants.CurrentTranscriptKey) ?? string.Empty;
+            blackboard.Set(AgenticConstants.CurrentTranscriptKey, currentTranscript + $"\n{AgenticConstants.ModeratorAgentName}: {welcomeMessage}");
+
+            // Broadcast the welcome to all connected clients so it's spoken via TTS
+            await Clients.All.SendAsync("ReceiveUpdate", sessionId, System.Text.Json.JsonSerializer.Serialize(new
+            {
+                type = "AgentMessage",
+                sourceAgent = AgenticConstants.ModeratorAgentName,
+                messageType = "SystemMessage",
+                content = welcomeMessage
+            }));
         }
     }
 }

@@ -8,16 +8,16 @@ public class InterviewQuestionConfiguration : IEntityTypeConfiguration<Interview
 {
     public void Configure(EntityTypeBuilder<InterviewQuestion> builder)
     {
-        builder.HasKey(x => x.Id);
+        builder.HasKey(question => question.Id);
 
-        builder.OwnsOne(x => x.Answer, ans =>
+        builder.OwnsOne(question => question.Answer, answerBuilder =>
         {
-            ans.Property(a => a.Transcript).HasColumnName("AnswerTranscript");
-            ans.Property(a => a.AiFeedback).HasColumnName("AnswerAiFeedback");
+            answerBuilder.Property(answer => answer.Transcript).HasColumnName("AnswerTranscript");
+            answerBuilder.Property(answer => answer.AiFeedback).HasColumnName("AnswerAiFeedback");
             
-            ans.OwnsOne(a => a.Score, score =>
+            answerBuilder.OwnsOne(answer => answer.Score, scoreBuilder =>
             {
-                score.Property(s => s.Value).HasColumnName("AnswerScore");
+                scoreBuilder.Property(score => score.Value).HasColumnName("AnswerScore");
             });
         });
     }

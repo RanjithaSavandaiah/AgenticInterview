@@ -8,9 +8,9 @@ public class QuestionBankConfiguration : IEntityTypeConfiguration<QuestionBank>
 {
     public void Configure(EntityTypeBuilder<QuestionBank> builder)
     {
-        builder.HasKey(x => x.Id);
+        builder.HasKey(questionBank => questionBank.Id);
 
-        builder.HasMany(x => x.Items)
+        builder.HasMany(questionBank => questionBank.Items)
                .WithOne()
                .HasForeignKey("QuestionBankId")
                .OnDelete(DeleteBehavior.Cascade);

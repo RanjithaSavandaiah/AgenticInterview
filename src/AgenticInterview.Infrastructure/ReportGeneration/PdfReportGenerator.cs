@@ -41,10 +41,10 @@ public class PdfReportGenerator : IReportGenerator
         int finalScore = session.FinalScore?.Value ?? 0;
         
         // Transcript persistence is not yet in the DB model. For now, we list the asked questions.
-        var transcript = session.Questions.Select(q => $"Question: {q.Content}").ToList();
+        var transcript = session.Questions.Select(question => $"Question: {question.Content}").ToList();
         if (!transcript.Any()) transcript.Add("No questions were recorded in this session.");
         
-        var flags = session.Incidents.Select(i => $"{i.Type} - {i.AgentReasoning}").ToList();
+        var flags = session.Incidents.Select(incident => $"{incident.Type} - {incident.AgentReasoning}").ToList();
         var document = Document.Create(container =>
         {
             container.Page(page =>
@@ -52,15 +52,15 @@ public class PdfReportGenerator : IReportGenerator
                 page.Size(PageSizes.A4);
                 page.Margin(2, Unit.Centimetre);
                 page.PageColor(Colors.White);
-                page.DefaultTextStyle(x => x.FontSize(11));
+                page.DefaultTextStyle(style => style.FontSize(11));
 
                 page.Header().Element(ComposeHeader);
-                page.Content().Element(x => ComposeContent(x, candidateName, role, finalScore, transcript, flags));
-                page.Footer().AlignCenter().Text(x =>
+                page.Content().Element(contentContainer => ComposeContent(contentContainer, candidateName, role, finalScore, transcript, flags));
+                page.Footer().AlignCenter().Text(footerText =>
                 {
-                    x.CurrentPageNumber();
-                    x.Span(" / ");
-                    x.TotalPages();
+                    footerText.CurrentPageNumber();
+                    footerText.Span(" / ");
+                    footerText.TotalPages();
                 });
             });
         });

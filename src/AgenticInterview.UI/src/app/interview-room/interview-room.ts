@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { MonacoEditorModule } from 'ngx-monaco-editor-v2';
 import { InterviewStore } from '../state/interview.store';
+import { AdBannerComponent } from '../shared/ad-banner/ad-banner.component';
 
 declare var window: any;
 
 @Component({
   selector: 'app-interview-room',
   standalone: true,
-  imports: [CommonModule, FormsModule, MonacoEditorModule],
+  imports: [CommonModule, FormsModule, MonacoEditorModule, AdBannerComponent],
   templateUrl: './interview-room.html',
   styleUrls: ['./interview-room.css']
 })

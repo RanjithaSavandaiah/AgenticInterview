@@ -2,6 +2,7 @@ using AgenticInterview.Application;
 using AgenticInterview.AgenticSystem;
 using AgenticInterview.Infrastructure;
 using AgenticInterview.Api.Middleware;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,10 @@ try
 
     var builder = WebApplication.CreateBuilder(args);
 
+    // Render.com / cloud hosting: read PORT from environment variable
+    var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
     builder.Host.UseSerilog((context, services, configuration) => configuration
         .ReadFrom.Configuration(context.Configuration)
         .ReadFrom.Services(services)
@@ -37,9 +42,9 @@ try
     builder.Services.AddAgenticSystem();
 
     // Register MediatR for both Application and AgenticSystem assemblies
-    builder.Services.AddMediatR(cfg => {
-        cfg.RegisterServicesFromAssembly(typeof(AgenticInterview.Application.DependencyInjection).Assembly);
-        cfg.RegisterServicesFromAssembly(typeof(AgenticInterview.AgenticSystem.DependencyInjection).Assembly);
+    builder.Services.AddMediatR(mediatorConfig => {
+        mediatorConfig.RegisterServicesFromAssembly(typeof(AgenticInterview.Application.DependencyInjection).Assembly);
+        mediatorConfig.RegisterServicesFromAssembly(typeof(AgenticInterview.AgenticSystem.DependencyInjection).Assembly);
     });
     
     // Agentic System dependencies
@@ -47,11 +52,36 @@ try
     builder.Services.AddSingleton<AgenticInterview.AgenticSystem.Core.IBlackboardManager, AgenticInterview.AgenticSystem.Core.BlackboardManager>();
     builder.Services.AddScoped<AgenticInterview.AgenticSystem.Core.ISessionNotifier, AgenticInterview.Api.Hubs.SignalRSessionNotifier>();
     
-    builder.Services.AddScoped<System.Collections.Generic.IList<Microsoft.Extensions.AI.AITool>>(sp => 
+    builder.Services.AddScoped<System.Collections.Generic.IList<Microsoft.Extensions.AI.AITool>>(serviceProvider => 
     {
-        var logger = sp.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>().CreateLogger(typeof(AgenticInterview.AgenticSystem.McpTools.InterviewMcpToolFactory));
-        return AgenticInterview.AgenticSystem.McpTools.InterviewMcpToolFactory.CreateAllTools(logger, sp);
+        var logger = serviceProvider.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>().CreateLogger(typeof(AgenticInterview.AgenticSystem.McpTools.InterviewMcpToolFactory));
+        return AgenticInterview.AgenticSystem.McpTools.InterviewMcpToolFactory.CreateAllTools(logger, serviceProvider);
     });
+
+    // Cookie-based authentication (zero-cost, no external auth provider)
+    builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+        .AddCookie(options =>
+        {
+            options.Cookie.Name = "AgenticInterview.Auth";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax;
+            options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+                ? Microsoft.AspNetCore.Http.CookieSecurePolicy.SameAsRequest
+                : Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
+            options.ExpireTimeSpan = TimeSpan.FromDays(30);
+            options.SlidingExpiration = true;
+            // Return 401 JSON instead of redirect for API calls
+            options.Events.OnRedirectToLogin = context =>
+            {
+                context.Response.StatusCode = 401;
+                return System.Threading.Tasks.Task.CompletedTask;
+            };
+            options.Events.OnRedirectToAccessDenied = context =>
+            {
+                context.Response.StatusCode = 403;
+                return System.Threading.Tasks.Task.CompletedTask;
+            };
+        });
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -83,30 +113,41 @@ builder.WebHost.ConfigureKestrel(serverOptions =>
 
 builder.Services.AddSignalR();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
+builder.Services.AddSwaggerGen(swaggerConfig =>
 {
-    c.OperationFilter<AgenticInterview.Api.Swagger.IdempotencyHeaderOperationFilter>();
+    swaggerConfig.OperationFilter<AgenticInterview.Api.Swagger.IdempotencyHeaderOperationFilter>();
 });
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("StrictCorsPolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:4200", "https://localhost:4200")
+        policy.WithOrigins(
+                "http://localhost:4200", "https://localhost:4200",  // Dev
+                "http://localhost:8080", "https://localhost:8080"   // Docker local
+              )
+              .SetIsOriginAllowedToAllowWildcardSubdomains()
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
+    });
+    // Production: allow any origin (single-container serves both SPA + API)
+    options.AddPolicy("ProductionCorsPolicy", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
     });
 });
 
 builder.Services.AddRateLimiter(options =>
 {
-    options.AddFixedWindowLimiter("GlobalLimiter", opt =>
+    options.AddFixedWindowLimiter("GlobalLimiter", limiterOptions =>
     {
-        opt.PermitLimit = 100;
-        opt.Window = TimeSpan.FromMinutes(1);
-        opt.QueueProcessingOrder = System.Threading.RateLimiting.QueueProcessingOrder.OldestFirst;
-        opt.QueueLimit = 2;
+        limiterOptions.PermitLimit = 100;
+        limiterOptions.Window = TimeSpan.FromMinutes(1);
+        limiterOptions.QueueProcessingOrder = System.Threading.RateLimiting.QueueProcessingOrder.OldestFirst;
+        limiterOptions.QueueLimit = 2;
     });
 });
 
@@ -123,18 +164,32 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+    app.UseCors("StrictCorsPolicy");
 }
 else
 {
     app.UseHsts();
-    app.UseHttpsRedirection();
+    // In production, serve the Angular SPA from wwwroot
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+    app.UseCors("ProductionCorsPolicy");
 }
 
-app.UseCors("StrictCorsPolicy");
 app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
+
+// Subscription limit enforcement (checks daily limits for free users)
+app.UseSubscriptionLimits();
+
 app.MapControllers().RequireRateLimiting("GlobalLimiter");
 app.MapHub<AgenticInterview.Api.Hubs.HrDashboardHub>("/hrhub").RequireRateLimiting("GlobalLimiter");
+
+// SPA fallback: for production, any unmatched route serves index.html
+if (!app.Environment.IsDevelopment())
+{
+    app.MapFallbackToFile("index.html");
+}
 
 using (var scope = app.Services.CreateScope())
 {
@@ -147,9 +202,9 @@ using (var scope = app.Services.CreateScope())
 app.Run();
 
 }
-catch (Exception ex)
+catch (Exception exception)
 {
-    Log.Fatal(ex, "AgenticInterview API terminated unexpectedly");
+    Log.Fatal(exception, "AgenticInterview API terminated unexpectedly");
 }
 finally
 {

@@ -10,49 +10,49 @@ public class InterviewSessionConfiguration : IEntityTypeConfiguration<InterviewS
 {
     public void Configure(EntityTypeBuilder<InterviewSession> builder)
     {
-        builder.HasKey(x => x.Id);
+        builder.HasKey(session => session.Id);
 
-        builder.OwnsOne(x => x.Configuration, conf =>
+        builder.OwnsOne(session => session.Configuration, configBuilder =>
         {
-            conf.Property(c => c.DurationMinutes).HasColumnName("DurationMinutes");
-            conf.Property(c => c.StartingDifficulty).HasColumnName("StartingDifficulty");
-            conf.Property(c => c.IsProctoringStrict).HasColumnName("IsProctoringStrict");
-            conf.Property(c => c.StrikeLimit).HasColumnName("StrikeLimit");
-            conf.Property(c => c.AllowedQuestionTypes)
+            configBuilder.Property(config => config.DurationMinutes).HasColumnName("DurationMinutes");
+            configBuilder.Property(config => config.StartingDifficulty).HasColumnName("StartingDifficulty");
+            configBuilder.Property(config => config.IsProctoringStrict).HasColumnName("IsProctoringStrict");
+            configBuilder.Property(config => config.StrikeLimit).HasColumnName("StrikeLimit");
+            configBuilder.Property(config => config.AllowedQuestionTypes)
                 .HasConversion(
-                    v => string.Join(',', v.Select(x => x.ToString())),
-                    v => v.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                          .Select(s => Enum.Parse<AgenticInterview.Domain.Enums.InterviewQuestionType>(s))
+                    questionTypes => string.Join(',', questionTypes.Select(type => type.ToString())),
+                    serializedTypes => serializedTypes.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                          .Select(typeName => Enum.Parse<AgenticInterview.Domain.Enums.InterviewQuestionType>(typeName))
                           .ToList()
                 )
                 .HasColumnName("AllowedQuestionTypes");
         });
 
-        builder.OwnsOne(x => x.DifficultyState, state =>
+        builder.OwnsOne(session => session.DifficultyState, stateBuilder =>
         {
-            state.Property(s => s.CurrentLevel).HasColumnName("CurrentDifficulty");
-            state.Property(s => s.RecentPerformanceAverage).HasColumnName("RecentPerformanceAverage");
-            state.Property(s => s.QuestionsAskedAtCurrentLevel).HasColumnName("QuestionsAskedAtCurrentLevel");
+            stateBuilder.Property(state => state.CurrentLevel).HasColumnName("CurrentDifficulty");
+            stateBuilder.Property(state => state.RecentPerformanceAverage).HasColumnName("RecentPerformanceAverage");
+            stateBuilder.Property(state => state.QuestionsAskedAtCurrentLevel).HasColumnName("QuestionsAskedAtCurrentLevel");
         });
 
-        builder.OwnsOne(x => x.RecordingMetadata, rm =>
+        builder.OwnsOne(session => session.RecordingMetadata, recordingBuilder =>
         {
-            rm.Property(r => r.FilePath).HasColumnName("RecordingFilePath");
-            rm.Property(r => r.Duration).HasColumnName("RecordingDuration");
-            rm.Property(r => r.SizeBytes).HasColumnName("RecordingSizeBytes");
+            recordingBuilder.Property(recording => recording.FilePath).HasColumnName("RecordingFilePath");
+            recordingBuilder.Property(recording => recording.Duration).HasColumnName("RecordingDuration");
+            recordingBuilder.Property(recording => recording.SizeBytes).HasColumnName("RecordingSizeBytes");
         });
 
-        builder.OwnsOne(x => x.FinalScore, fs =>
+        builder.OwnsOne(session => session.FinalScore, scoreBuilder =>
         {
-            fs.Property(s => s.Value).HasColumnName("FinalScore");
+            scoreBuilder.Property(score => score.Value).HasColumnName("FinalScore");
         });
 
-        builder.HasMany(x => x.Questions)
+        builder.HasMany(session => session.Questions)
                .WithOne()
                .HasForeignKey("InterviewSessionId")
                .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasMany(x => x.Incidents)
+        builder.HasMany(session => session.Incidents)
                .WithOne()
                .HasForeignKey("InterviewSessionId")
                .OnDelete(DeleteBehavior.Cascade);

@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { AdBannerComponent } from '../shared/ad-banner/ad-banner.component';
+import { AuthService } from '../auth/auth.service';
 
 interface SelectedFile {
   name: string;
@@ -11,12 +13,13 @@ interface SelectedFile {
 @Component({
   selector: 'app-setup-interview',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, AdBannerComponent, RouterLink],
   templateUrl: './setup-interview.component.html',
   styleUrls: ['./setup-interview.component.css']
 })
 export class SetupInterviewComponent {
   private router = inject(Router);
+  auth = inject(AuthService);
 
   resumeFile = signal<SelectedFile | null>(null);
   jdFile = signal<SelectedFile | null>(null);
