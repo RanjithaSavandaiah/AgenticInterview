@@ -12,8 +12,8 @@ declare var window: any;
   styleUrls: ['./ad-banner.component.css']
 })
 export class AdBannerComponent implements OnInit, AfterViewInit {
-  /** Your Google AdSense publisher ID (replace after AdSense approval) */
-  @Input() adClient = 'ca-pub-XXXXXXXXXXXXXXXX';
+  /** Your Google AdSense publisher ID */
+  @Input() adClient = 'ca-pub-1773214213114642';
   /** The specific ad unit slot ID */
   @Input() adSlot = '1234567890';
   /** Ad format: 'auto', 'rectangle', 'horizontal' */
