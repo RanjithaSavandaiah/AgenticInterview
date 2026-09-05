@@ -10,11 +10,17 @@ import { authGuard } from './auth/auth.guard';
 
 import { AboutComponent } from './about/about.component';
 import { ContactComponent } from './contact/contact.component';
+import { PrivacyPolicyComponent } from './legal/privacy-policy.component';
+import { TermsComponent } from './legal/terms.component';
 
 export const routes: Routes = [
     { path: '', component: LandingComponent },
     { path: 'about', component: AboutComponent },
     { path: 'contact', component: ContactComponent },
+    { path: 'privacy-policy', component: PrivacyPolicyComponent },
+    { path: 'privacy', redirectTo: 'privacy-policy', pathMatch: 'full' },
+    { path: 'terms', component: TermsComponent },
+    { path: 'terms-of-service', redirectTo: 'terms', pathMatch: 'full' },
     { path: 'login', component: LoginComponent },
     { path: 'register', component: RegisterComponent },
     { path: 'pricing', component: PricingComponent },
