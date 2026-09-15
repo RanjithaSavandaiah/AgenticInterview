@@ -12,9 +12,13 @@ import { AboutComponent } from './about/about.component';
 import { ContactComponent } from './contact/contact.component';
 import { PrivacyPolicyComponent } from './legal/privacy-policy.component';
 import { TermsComponent } from './legal/terms.component';
+import { GuidesListComponent } from './guides/guides-list.component';
+import { GuideDetailComponent } from './guides/guide-detail.component';
 
 export const routes: Routes = [
     { path: '', component: LandingComponent },
+    { path: 'guides', component: GuidesListComponent },
+    { path: 'guides/:slug', component: GuideDetailComponent },
     { path: 'about', component: AboutComponent },
     { path: 'contact', component: ContactComponent },
     { path: 'privacy-policy', component: PrivacyPolicyComponent },

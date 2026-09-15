@@ -2,37 +2,79 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://agentic-interview-wj1t.onrender.com/</loc>
-    <lastmod>2026-09-05</lastmod>
+    <lastmod>2026-09-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://agentic-interview-wj1t.onrender.com/guides</loc>
+    <lastmod>2026-09-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://agentic-interview-wj1t.onrender.com/guides/star-method-behavioral-interview-mastery</loc>
+    <lastmod>2026-09-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://agentic-interview-wj1t.onrender.com/guides/system-design-interview-roadmap-distributed-scale</loc>
+    <lastmod>2026-09-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://agentic-interview-wj1t.onrender.com/guides/top-coding-interview-patterns-algorithms</loc>
+    <lastmod>2026-09-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://agentic-interview-wj1t.onrender.com/guides/how-ai-interviewers-work-preparation-strategies</loc>
+    <lastmod>2026-09-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://agentic-interview-wj1t.onrender.com/guides/ultimate-csharp-dotnet-10-interview-guide</loc>
+    <lastmod>2026-09-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://agentic-interview-wj1t.onrender.com/guides/frontend-architecture-angular-21-system-design</loc>
+    <lastmod>2026-09-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://agentic-interview-wj1t.onrender.com/about</loc>
-    <lastmod>2026-09-05</lastmod>
+    <lastmod>2026-09-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://agentic-interview-wj1t.onrender.com/pricing</loc>
-    <lastmod>2026-09-05</lastmod>
+    <lastmod>2026-09-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://agentic-interview-wj1t.onrender.com/contact</loc>
-    <lastmod>2026-09-05</lastmod>
+    <lastmod>2026-09-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://agentic-interview-wj1t.onrender.com/privacy-policy</loc>
-    <lastmod>2026-09-05</lastmod>
+    <lastmod>2026-09-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://agentic-interview-wj1t.onrender.com/terms</loc>
-    <lastmod>2026-09-05</lastmod>
+    <lastmod>2026-09-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

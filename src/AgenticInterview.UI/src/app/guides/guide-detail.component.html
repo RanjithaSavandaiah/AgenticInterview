@@ -1,0 +1,194 @@
+<div class="page" *ngIf="guide() as g">
+  <!-- Navigation -->
+  <nav class="nav glass">
+    <a routerLink="/" class="nav-logo">
+      <span class="logo-icon-wrapper">
+        <app-icon name="logo" size="22" class="brand-logo-icon"></app-icon>
+      </span>
+      <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
+    </a>
+    <div class="nav-links">
+      <a routerLink="/">Home</a>
+      <a routerLink="/guides" class="active">Guides</a>
+      <a routerLink="/pricing">Pricing</a>
+      <a routerLink="/about">About</a>
+      <a routerLink="/contact">Contact</a>
+      <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="nav-creator-badge" title="Created by Ranjitha Savandaiah">
+        <app-icon name="code" size="14"></app-icon>
+        <span>@RanjithaSavandaiah</span>
+      </a>
+      <a routerLink="/register" class="nav-btn nav-btn-primary">Start Practice</a>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <!-- Breadcrumb Nav -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a routerLink="/">Home</a>
+      <span class="separator">/</span>
+      <a routerLink="/guides">Guides</a>
+      <span class="separator">/</span>
+      <span class="current">{{ g.category }}</span>
+    </nav>
+
+    <!-- Article Header -->
+    <header class="article-header">
+      <div class="article-meta-top">
+        <span class="category-badge">{{ g.category }}</span>
+        <span class="meta-item">
+          <app-icon name="clock" size="14"></app-icon>
+          <span>{{ g.readTime }}</span>
+        </span>
+        <span class="meta-item">
+          <app-icon name="check-circle" size="14"></app-icon>
+          <span>Published {{ g.publishedDate }}</span>
+        </span>
+      </div>
+
+      <h1 class="article-title">{{ g.title }}</h1>
+      <p class="article-subtitle">{{ g.subtitle }}</p>
+
+      <div class="author-bar glass">
+        <div class="author-info">
+          <img [src]="g.authorAvatar" [alt]="g.author" class="author-avatar" />
+          <div class="author-text">
+            <span class="author-name">{{ g.author }}</span>
+            <span class="author-title">{{ g.authorTitle }}</span>
+          </div>
+        </div>
+        <div class="social-pills">
+          <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="social-pill">
+            <app-icon name="user" size="14"></app-icon>
+            <span>LinkedIn</span>
+          </a>
+          <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="social-pill">
+            <app-icon name="code" size="14"></app-icon>
+            <span>GitHub</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Content Layout with Sticky Sidebar -->
+    <div class="article-layout">
+      <article class="article-body">
+        <!-- Quick Table of Contents on mobile / top -->
+        <div class="toc-box glass">
+          <div class="toc-header">
+            <app-icon name="layers" size="16"></app-icon>
+            <span>Table of Contents</span>
+          </div>
+          <ul class="toc-list">
+            <li *ngFor="let item of g.tableOfContents">
+              <a [href]="'#' + item.id">{{ item.title }}</a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Rendered HTML Content -->
+        <div class="markdown-content" [innerHTML]="safeContent()"></div>
+
+        <!-- In-Content AdSense Banner (Compliant: At end of extensive publisher content) -->
+        <div class="guide-ad-wrapper">
+          <app-ad-banner adSlot="4284254117" adFormat="auto"></app-ad-banner>
+        </div>
+
+        <!-- Author Bio Card (E-E-A-T Quality Signal) -->
+        <div class="author-card glass">
+          <img [src]="g.authorAvatar" [alt]="g.author" class="bio-avatar" />
+          <div class="bio-content">
+            <div class="bio-header">
+              <span class="bio-label">About the Author</span>
+              <h3>{{ g.author }}</h3>
+            </div>
+            <p>
+              Ranjitha Savandaiah is a Full-Stack & AI Systems Architect who created AgenticInterview to help engineers prepare with realistic multi-agent simulations. She specializes in .NET 10, Angular 21, distributed microservices, and autonomous LLM orchestration.
+            </p>
+            <div class="bio-links">
+              <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer">
+                Connect on LinkedIn &rarr;
+              </a>
+              <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer">
+                View GitHub Repositories &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tags -->
+        <div class="article-tags">
+          <span class="tags-label">Topics:</span>
+          <span *ngFor="let tag of g.tags" class="tag-pill">{{ tag }}</span>
+        </div>
+
+        <!-- Related Guides -->
+        <div class="related-section" *ngIf="relatedGuides().length > 0">
+          <h3>Continue Reading</h3>
+          <div class="related-grid">
+            <a *ngFor="let related of relatedGuides()" [routerLink]="['/guides', related.slug]" class="related-card glass">
+              <span class="related-category">{{ related.category }}</span>
+              <h4>{{ related.title }}</h4>
+              <span class="related-time">
+                <app-icon name="clock" size="12"></app-icon>
+                {{ related.readTime }}
+              </span>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Sidebar -->
+      <aside class="article-sidebar">
+        <div class="sidebar-sticky">
+          <div class="sidebar-card glass">
+            <div class="sidebar-card-title">
+              <app-icon name="layers" size="16"></app-icon>
+              <span>On This Page</span>
+            </div>
+            <ul class="sidebar-toc">
+              <li *ngFor="let item of g.tableOfContents">
+                <a [href]="'#' + item.id">{{ item.title }}</a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="sidebar-card cta-card glass">
+            <div class="cta-badge">
+              <app-icon name="sparkles" size="13"></app-icon>
+              <span>Interactive Mock</span>
+            </div>
+            <h4>Practice This Topic Live</h4>
+            <p>Test your knowledge with AgenticInterview's voice AI and live coding sandbox.</p>
+            <a routerLink="/register" class="btn-sidebar">Start Free Interview</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer-links">
+        <a routerLink="/">Home</a>
+        <a routerLink="/guides" class="active">Guides</a>
+        <a routerLink="/about">About</a>
+        <a routerLink="/pricing">Pricing</a>
+        <a routerLink="/contact">Contact</a>
+        <a routerLink="/privacy-policy">Privacy Policy</a>
+        <a routerLink="/terms">Terms of Service</a>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-copy">&copy; 2026 AgenticInterview. Engineered with ❤️ by <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="creator-link">Ranjitha Savandaiah</a>.</p>
+        <div class="footer-social-links">
+          <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
+            <app-icon name="code" size="15"></app-icon>
+            <span>GitHub</span>
+          </a>
+          <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
+            <app-icon name="user" size="15"></app-icon>
+            <span>LinkedIn</span>
+          </a>
+        </div>
+      </div>
+    </footer>
+  </main>
+</div>

@@ -23,7 +23,10 @@ export class AdBannerComponent implements OnInit, AfterViewInit {
   shouldShow = false;
 
   ngOnInit() {
-    // Only show ads to free-tier users
+    // Only show ads to free-tier users and ensure valid numeric adSlot
+    if (!this.adSlot || !/^\d+$/.test(this.adSlot)) {
+      this.adSlot = '4284254117';
+    }
     this.shouldShow = this.auth.showAds();
   }
 

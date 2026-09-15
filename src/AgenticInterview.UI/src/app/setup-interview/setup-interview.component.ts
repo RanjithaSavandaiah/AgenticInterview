@@ -1,7 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { AdBannerComponent } from '../shared/ad-banner/ad-banner.component';
 import { AuthService } from '../auth/auth.service';
 import { IconComponent } from '../shared/icon/icon.component';
 
@@ -14,7 +13,7 @@ interface SelectedFile {
 @Component({
   selector: 'app-setup-interview',
   standalone: true,
-  imports: [CommonModule, AdBannerComponent, RouterLink, IconComponent],
+  imports: [CommonModule, RouterLink, IconComponent],
   templateUrl: './setup-interview.component.html',
   styleUrls: ['./setup-interview.component.css']
 })
