@@ -1,50 +1,44 @@
-import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { Component, inject, input, signal } from '@angular/core';
+import { FormField, FormRoot, form, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from './auth.service';
+import { toErrorMessage } from '../shared/http-error';
 import { IconComponent } from '../shared/icon/icon.component';
+import { AuthService } from './auth.service';
+import { FieldErrorComponent } from './field-error.component';
 
 @Component({
   selector: 'app-login',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, IconComponent],
+  imports: [FormRoot, FormField, FieldErrorComponent, RouterLink, IconComponent],
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.css']
+  styleUrl: './auth.css',
 })
 export class LoginComponent {
-  private auth = inject(AuthService);
-  private router = inject(Router);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
-  email = '';
-  password = '';
-  error = signal<string | null>(null);
-  isLoading = signal(false);
+  /** Where the visitor wanted to go before being asked to sign in. */
+  readonly returnUrl = input<string>();
 
-  async login() {
-    this.error.set(null);
-    this.isLoading.set(true);
+  protected readonly loginForm = form(
+    signal({ email: '', password: '' }),
+    (path) => {
+      required(path.email, { message: 'Please enter your email.' });
+      required(path.password, { message: 'Please enter your password.' });
+    },
+    { submission: { action: () => this.login() } },
+  );
+
+  private async login() {
+    const { email, password } = this.loginForm().value();
     try {
-      await this.auth.login(this.email, this.password);
-      this.router.navigate(['/start']);
-    } catch (err: any) {
-      const serverMessage =
-        err?.error?.detail ||
-        err?.error?.Detail ||
-        err?.error?.message ||
-        (typeof err?.error === 'string' ? err.error : null);
-
-      if (serverMessage) {
-        this.error.set(serverMessage);
-      } else if (err?.status === 401) {
-        this.error.set('Invalid email or password. Please verify your credentials or create a new account.');
-      } else if (err?.status === 0 || (err?.status && err.status >= 500)) {
-        this.error.set('Server is waking up or temporarily unavailable. Please wait a moment and try again.');
-      } else {
-        this.error.set('Login failed. Please check your details and try again.');
-      }
-    } finally {
-      this.isLoading.set(false);
+      await this.auth.login(email, password);
+      await this.router.navigateByUrl(this.returnUrl() ?? '/start');
+      return null;
+    } catch (error) {
+      return {
+        kind: 'server',
+        message: toErrorMessage(error, 'Sign-in failed. Please check your details and try again.'),
+      };
     }
   }
 }

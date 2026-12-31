@@ -1,94 +1,91 @@
-﻿using System;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
+using AgenticInterview.Api.Security;
+using AgenticInterview.Application.DataTransferObjects;
+using AgenticInterview.Application.Features.Interviews;
+using AgenticInterview.Application.Security;
+using AgenticInterview.Domain.ValueObjects;
 using MediatR;
-using AgenticInterview.Api.ActionFilters;
-using AgenticInterview.Application.Features.Interviews.Commands;
-using AgenticInterview.Domain.Enums;
-using AgenticInterview.Application.Features.Interviews.Queries;
+using Microsoft.AspNetCore.Mvc;
 
 namespace AgenticInterview.Api.Controllers;
 
+public sealed record StartInterviewResponse(Guid SessionId);
+
+public sealed record TerminateInterviewRequest(string Reason);
+
 [ApiController]
-[Route("api/[controller]")]
-public class InterviewController : ControllerBase
+[Route("api/interviews")]
+public sealed class InterviewController(ISender sender) : ControllerBase
 {
-    private readonly IMediator _mediator;
+    private const int MaxUploadSize = (2 * DocumentUpload.MaxSizeInBytes) + (64 * 1024);
 
-    public InterviewController(IMediator mediator)
-    {
-        _mediator = mediator;
-    }
+    private Requester Requester => User.ToRequester();
 
     /// <summary>
-    /// Starts a new interview session. Idempotent - duplicate requests with the same
-    /// idempotency key return the original session ID without creating a duplicate.
+    /// Creates an interview from a resume and a job description. Repeating a request with the same
+    /// <c>X-Idempotency-Key</c>, even in parallel, returns the first interview instead of a second one.
     /// </summary>
-    [HttpPost("start")]
-    [Idempotent(CacheDurationSeconds = 300)]
-    public async Task<IActionResult> StartInterview([FromBody] StartInterviewRequest request)
+    [HttpPost]
+    [RequestSizeLimit(MaxUploadSize)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxUploadSize)]
+    public async Task<StartInterviewResponse> Start(
+        IFormFile resume,
+        IFormFile jobDescription,
+        [FromForm] InterviewPreferences preferences,
+        [FromHeader(Name = "X-Idempotency-Key")] Guid? idempotencyKey,
+        CancellationToken cancellationToken)
     {
-        var command = new StartInterviewCommand(request.CandidateId, request.JobDescriptionId);
-        var sessionId = await _mediator.Send(command);
-        return Ok(new { SessionId = sessionId });
+        var command = new StartInterviewCommand(
+            Requester.UserId,
+            await ReadAsync(resume, cancellationToken),
+            await ReadAsync(jobDescription, cancellationToken),
+            preferences,
+            idempotencyKey);
+        return new StartInterviewResponse(await sender.Send(command, cancellationToken));
     }
 
-    [HttpGet("{sessionId}/status")]
-    public async Task<IActionResult> GetStatus(Guid sessionId)
+    /// <summary>The interviews of the signed-in user, newest first.</summary>
+    [HttpGet]
+    public Task<IReadOnlyList<InterviewSummaryDto>> GetMine(CancellationToken cancellationToken) =>
+        sender.Send(new GetMyInterviewsQuery(Requester.UserId), cancellationToken);
+    [HttpGet("active")]
+    public Task<IReadOnlyList<ActiveInterviewDto>> GetActive(CancellationToken cancellationToken) =>
+        sender.Send(new GetActiveInterviewsQuery(Requester), cancellationToken);
+
+    [HttpGet("{sessionId:guid}")]
+    public Task<InterviewStatusDto> GetStatus(Guid sessionId, CancellationToken cancellationToken) =>
+        sender.Send(new GetInterviewStatusQuery(sessionId, Requester), cancellationToken);
+
+    [HttpGet("{sessionId:guid}/messages")]
+    public Task<IReadOnlyList<TranscriptEntry>> GetMessages(Guid sessionId, CancellationToken cancellationToken) =>
+        sender.Send(new GetInterviewMessagesQuery(sessionId, Requester), cancellationToken);
+
+    [HttpGet("{sessionId:guid}/report")]
+    [Produces("application/pdf")]
+    public async Task<FileContentResult> GetReport(Guid sessionId, CancellationToken cancellationToken) =>
+        File(await sender.Send(new GetInterviewReportQuery(sessionId, Requester), cancellationToken), "application/pdf", $"interview-{sessionId}.pdf");
+
+    [HttpGet("{sessionId:guid}/debrief")]
+    public Task<InterviewDebriefDto> GetDebrief(Guid sessionId, CancellationToken cancellationToken) =>
+        sender.Send(new GetInterviewDebriefQuery(sessionId, Requester), cancellationToken);
+
+    [HttpDelete("{sessionId:guid}")]
+    public async Task<IActionResult> Delete(Guid sessionId, CancellationToken cancellationToken)
     {
-        var query = new AgenticInterview.Application.Queries.GetInterviewSessionStatusQuery(sessionId);
-        var statusDto = await _mediator.Send(query);
-        if (statusDto == null) return NotFound();
-        return Ok(statusDto);
+        await sender.Send(new DeleteInterviewCommand(sessionId, Requester), cancellationToken);
+        return NoContent();
     }
 
-    [HttpGet("{sessionId}/messages")]
-    public IActionResult GetMessages(Guid sessionId, [FromServices] AgenticInterview.AgenticSystem.Core.IBlackboardManager blackboardManager)
+    [HttpPost("{sessionId:guid}/terminate")]
+    public async Task<IActionResult> Terminate(Guid sessionId, TerminateInterviewRequest request, CancellationToken cancellationToken)
     {
-        var blackboard = blackboardManager.GetOrCreate(sessionId);
-        var messages = blackboard.GetMessages();
-        var dtos = System.Linq.Enumerable.Select(messages, message => new {
-            sourceAgent = message.SourceAgent,
-            content = message.Content,
-            timestamp = message.Timestamp.ToString("O")
-        });
-        return Ok(dtos);
+        await sender.Send(new TerminateInterviewCommand(sessionId, request.Reason, Requester), cancellationToken);
+        return NoContent();
     }
 
-    /// <summary>
-    /// Manually submits an evaluation score for a session.
-    /// </summary>
-    [HttpPost("{sessionId}/submit-score")]
-    [Idempotent(CacheDurationSeconds = 600)]
-    public async Task<IActionResult> SubmitScore(Guid sessionId, [FromBody] SubmitScoreRequest request)
+    private static async Task<DocumentUpload> ReadAsync(IFormFile file, CancellationToken cancellationToken)
     {
-        var command = new SubmitInterviewScoreCommand(sessionId, request.CompositeScore, request.Recommendation);
-        await _mediator.Send(command);
-        return Ok(new { Status = "Score Submitted" });
-    }
-
-    /// <summary>
-    /// Reports a proctoring incident. Idempotent - prevents double-counting strikes
-    /// which could unfairly terminate a candidate's session.
-    /// </summary>
-    [HttpPost("{sessionId}/proctoring-incident")]
-    [Idempotent(CacheDurationSeconds = 60)]
-    public async Task<IActionResult> ReportProctoringIncident(Guid sessionId, [FromBody] ProctoringIncidentRequest request)
-    {
-        var violationType = Enum.Parse<ProctoringViolationType>(request.ViolationType, ignoreCase: true);
-        var command = new ReportProctoringIncidentCommand(sessionId, violationType, request.AgentReasoning ?? "Detected by browser proctoring", request.IsStrike);
-        await _mediator.Send(command);
-        return Ok(new { Status = "Recorded", SessionId = sessionId, ViolationType = request.ViolationType });
-    }
-
-    [HttpGet("{sessionId}/report")]
-    public async Task<IActionResult> GetReport(Guid sessionId, [FromServices] AgenticInterview.Application.Abstractions.IReportGenerator reportGenerator)
-    {
-        var pdfBytes = await reportGenerator.GenerateInterviewReportAsync(sessionId);
-        return File(pdfBytes, "application/pdf", $"InterviewReport_{sessionId}.pdf");
+        using var content = new MemoryStream((int)file.Length);
+        await file.CopyToAsync(content, cancellationToken);
+        return new DocumentUpload(file.FileName, content.ToArray());
     }
 }
-
-public record StartInterviewRequest(Guid CandidateId, Guid JobDescriptionId);
-public record ProctoringIncidentRequest(string ViolationType, string? AgentReasoning = null, bool IsStrike = true);
-public record SubmitScoreRequest(int CompositeScore, string Recommendation);

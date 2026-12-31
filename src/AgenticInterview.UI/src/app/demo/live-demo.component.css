@@ -1,0 +1,204 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.controls p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.controls .error {
+  color: #fca5a5;
+}
+
+.play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.4rem;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #6d28d9, #4f46e5);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stage {
+  display: grid;
+  gap: 1rem;
+}
+
+.panel {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(19, 20, 31, 0.6);
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.placeholder {
+  color: var(--text-secondary);
+}
+
+/* A reversed container is anchored at its end, so the newest message stays in view without a script. */
+.messages {
+  display: flex;
+  flex-direction: column-reverse;
+  max-height: 30rem;
+  overflow-y: auto;
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+article {
+  max-width: 92%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid rgba(109, 40, 217, 0.4);
+  border-radius: 10px;
+  background: rgba(109, 40, 217, 0.15);
+  font-size: 0.9rem;
+}
+
+article.own {
+  align-self: flex-end;
+  border-color: var(--border);
+  background: rgba(48, 54, 61, 0.5);
+}
+
+article.internal {
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+article small {
+  margin-left: 0.5rem;
+  color: #fbbf24;
+}
+
+article p {
+  margin: 0.3rem 0 0;
+  line-height: 1.5;
+}
+
+pre {
+  margin: 0.6rem 0 0;
+  padding: 0.6rem;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.4);
+  font-size: 0.78rem;
+}
+
+.search ol {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.search li {
+  white-space: pre-line;
+}
+
+.search li:not(:first-child) {
+  color: var(--text-secondary);
+}
+
+.notes dl {
+  display: flex;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.notes dl div {
+  flex: 1;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.notes dt {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.notes dd {
+  margin: 0;
+  color: var(--success);
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.notes h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.9rem;
+}
+
+.notes details p {
+  margin: 0.25rem 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.notes summary {
+  color: #a78bfa;
+  cursor: pointer;
+}
+
+.arrive {
+  animation: arrive 0.35s ease-out;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@container (min-width: 820px) {
+  .stage {
+    grid-template-columns: 3fr 2fr;
+  }
+
+  .map,
+  .trace {
+    grid-column: 1 / -1;
+  }
+
+  .conversation {
+    display: flex;
+    flex-direction: column;
+    grid-row: span 2;
+  }
+
+  /* Fills whatever height the panels next to it need, without making them taller. */
+  .messages {
+    flex: 1 1 0;
+    min-height: 30rem;
+    max-height: none;
+  }
+}

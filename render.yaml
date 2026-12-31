@@ -4,14 +4,18 @@ services:
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
     envVars:
+      # The disk of a free service is wiped with every deployment, so the data lives in an external database.
+      - key: Database__Provider
+        value: Postgres
+      # Host=...;Database=...;Username=...;Password=...;SSL Mode=Require
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
       - key: AI__GeminiApiKey
         sync: false
       - key: AI__GroqApiKey
         sync: false
-      - key: ASPNETCORE_ENVIRONMENT
-        value: Production
-      - key: DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE
-        value: "false"
-      - key: DOTNET_USE_POLLING_FILE_WATCHER
+      # Render terminates TLS; this makes the application trust X-Forwarded-For and X-Forwarded-Proto.
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
         value: "true"

@@ -1,0 +1,36 @@
+<footer class="footer">
+  <nav class="footer-links" aria-label="Footer">
+    <a routerLink="/">Home</a>
+    <a routerLink="/guides">Guides</a>
+    <a routerLink="/questions">Questions</a>
+    <a routerLink="/demo">How it is built</a>
+    <a routerLink="/about">About</a>
+    <a routerLink="/pricing">Pricing</a>
+    <a routerLink="/contact">Contact</a>
+    <a routerLink="/privacy-policy">Privacy Policy</a>
+    <a routerLink="/terms">Terms of Service</a>
+    <button type="button" (click)="changeConsent()">Cookie choices</button>
+  </nav>
+  <div class="footer-bottom">
+    <p>
+      &copy; {{ year }} AgenticInterview. Engineered by
+      <a
+        href="https://www.linkedin.com/in/ranjitha-savandaiah"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="creator-link"
+        >Ranjitha Savandaiah</a
+      >.
+    </p>
+    <div class="social-links">
+      <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer">
+        <app-icon name="code" size="15" />
+        <span>GitHub</span>
+      </a>
+      <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer">
+        <app-icon name="user" size="15" />
+        <span>LinkedIn</span>
+      </a>
+    </div>
+  </div>
+</footer>

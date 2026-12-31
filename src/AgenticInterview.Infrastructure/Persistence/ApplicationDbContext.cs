@@ -1,42 +1,56 @@
-using System;
-using System.Reflection;
+using AgenticInterview.Domain.Common;
 using AgenticInterview.Domain.Entities;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace AgenticInterview.Infrastructure.Persistence;
 
-public class ApplicationDbContext : DbContext
+/// <summary>The model, and the SQLite database used for development.</summary>
+public class ApplicationDbContext : DbContext, IDataProtectionKeyContext
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
+    {
+    }
 
-    public DbSet<InterviewSession> InterviewSessions => Set<InterviewSession>();
-    public DbSet<CandidateProfile> CandidateProfiles => Set<CandidateProfile>();
-    public DbSet<JobDescriptionProfile> JobDescriptions => Set<JobDescriptionProfile>();
-    public DbSet<QuestionBank> QuestionBanks => Set<QuestionBank>();
-    public DbSet<QuestionBankItem> QuestionBankItems => Set<QuestionBankItem>();
-    public DbSet<InterviewPlan> InterviewPlans => Set<InterviewPlan>();
+    protected ApplicationDbContext(DbContextOptions options) : base(options)
+    {
+    }
+
     public DbSet<AppUser> Users => Set<AppUser>();
+
+    public DbSet<InterviewSession> Interviews => Set<InterviewSession>();
+
+    public DbSet<CandidateProfile> Candidates => Set<CandidateProfile>();
+
+    public DbSet<JobDescriptionProfile> JobDescriptions => Set<JobDescriptionProfile>();
+
+    public DbSet<QuestionBankItem> Questions => Set<QuestionBankItem>();
+
+    /// <summary>The keys that protect session cookies. Stored here, users stay signed in across deployments.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(32);
+
+        // SQLite cannot compare DateTimeOffset values, so they are stored as UTC ticks.
+        configurationBuilder.Properties<DateTimeOffset>().HaveConversion<UtcTicksConverter>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
-        // AppUser configuration
-        modelBuilder.Entity<AppUser>(entity =>
+        // Entities create their own keys. Without this, EF treats a new child of a tracked aggregate as an
+        // existing row and issues an UPDATE that matches nothing.
+        foreach (var entity in modelBuilder.Model.GetEntityTypes().Where(type => type.ClrType.IsAssignableTo(typeof(BaseEntity))))
         {
-            entity.HasKey(user => user.Id);
-            entity.HasIndex(user => user.Email).IsUnique();
-            entity.Property(user => user.Email).IsRequired().HasMaxLength(256);
-            entity.Property(user => user.DisplayName).IsRequired().HasMaxLength(100);
-            entity.Property(user => user.PasswordHash).IsRequired();
-            entity.Property(user => user.Tier)
-                  .HasConversion<string>()
-                  .HasDefaultValue(Domain.Enums.SubscriptionTier.Free);
-            entity.Property(user => user.LastInterviewDate)
-                  .HasConversion(
-                      dateOnly => dateOnly.ToDateTime(TimeOnly.MinValue),
-                      dateTime => DateOnly.FromDateTime(dateTime));
-        });
+            modelBuilder.Entity(entity.ClrType).Property(nameof(BaseEntity.Id)).ValueGeneratedNever();
+        }
     }
+
+    private sealed class UtcTicksConverter() : ValueConverter<DateTimeOffset, long>(
+        value => value.UtcTicks,
+        ticks => new DateTimeOffset(ticks, TimeSpan.Zero));
 }

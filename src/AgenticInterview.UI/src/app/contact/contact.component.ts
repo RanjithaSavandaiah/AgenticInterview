@@ -1,29 +1,29 @@
-import { Component, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { IconComponent } from '../shared/icon/icon.component';
+import { SiteFooterComponent } from '../shared/layout/site-footer.component';
+import { SiteHeaderComponent } from '../shared/layout/site-header.component';
 
 @Component({
   selector: 'app-contact',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, IconComponent],
+  imports: [FormsModule, IconComponent, SiteHeaderComponent, SiteFooterComponent],
   templateUrl: './contact.component.html',
-  styleUrls: ['./contact.component.css']
+  styleUrl: './contact.component.css',
 })
 export class ContactComponent {
-  name = '';
-  email = '';
-  subject = 'general';
-  message = '';
-  submitted = signal(false);
-  isSubmitting = signal(false);
+  private readonly document = inject(DOCUMENT);
 
-  async onSubmit() {
-    this.isSubmitting.set(true);
-    // Simulate sending (in production, this would POST to an API or use a free service like Formspree)
-    await new Promise(resolve => setTimeout(resolve, 1200));
-    this.isSubmitting.set(false);
-    this.submitted.set(true);
+  protected readonly name = signal('');
+  protected readonly subject = signal('General Inquiry');
+  protected readonly message = signal('');
+  protected readonly isPrepared = signal(false);
+
+  /** There is no mail backend, so the message is handed to the visitor's own mail program. */
+  protected prepareMail(): void {
+    const subject = encodeURIComponent(this.subject());
+    const body = encodeURIComponent(`${this.message()}\n\n${this.name()}`);
+    this.document.defaultView!.open(`mailto:support@agenticinterview.com?subject=${subject}&body=${body}`, '_self');
+    this.isPrepared.set(true);
   }
 }

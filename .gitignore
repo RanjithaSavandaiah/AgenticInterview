@@ -74,3 +74,16 @@ test_*.py
 **/appsettings.*.local.json
 *.pfx
 *.key
+
+# --- Local data ---
+*.db
+*.db-shm
+*.db-wal
+src/AgenticInterview.Api/data/
+
+# --- Playwright ---
+test-results/
+playwright-report/
+
+# --- Repo-local SDK ---
+.dotnet/

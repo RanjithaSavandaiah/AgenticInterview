@@ -1,236 +1,281 @@
 <svg
-  [attr.width]="size"
-  [attr.height]="size"
+  [attr.width]="size()"
+  [attr.height]="size()"
   viewBox="0 0 24 24"
   fill="none"
-  [attr.stroke]="color || 'currentColor'"
-  [attr.stroke-width]="strokeWidth"
+  [attr.stroke]="color() || 'currentColor'"
+  [attr.stroke-width]="strokeWidth()"
   stroke-linecap="round"
   stroke-linejoin="round"
-  [class]="svgClass"
-  [ngSwitch]="name"
+  [class]="svgClass()"
   aria-hidden="true"
 >
-  <!-- Logo: Developer brand mark with code brackets & AI spark -->
-  <ng-container *ngSwitchCase="'logo'">
-    <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="2" />
-    <path d="M8 10l-2.5 2 2.5 2" stroke="currentColor" stroke-width="2" />
-    <path d="M16 10l2.5 2-2.5 2" stroke="currentColor" stroke-width="2" />
-    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
-  </ng-container>
-
-  <!-- Sparkles / AI -->
-  <ng-container *ngSwitchCase="'sparkles'">
-    <path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4L12 2z" />
-    <path d="M19 16l1.2 2.8L23 20l-2.8 1.2L19 24l-1.2-2.8L15 20l2.8-1.2L19 16z" />
-  </ng-container>
-
-  <!-- Brain / Adaptive Intelligence -->
-  <ng-container *ngSwitchCase="'brain'">
-    <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-5.04z" />
-    <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-5.04z" />
-  </ng-container>
-
-  <!-- CPU / Processing -->
-  <ng-container *ngSwitchCase="'cpu'">
-    <rect x="4" y="4" width="16" height="16" rx="2" />
-    <rect x="9" y="9" width="6" height="6" />
-    <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
-  </ng-container>
-
-  <!-- Bot / AI Agent -->
-  <ng-container *ngSwitchCase="'bot'">
-    <rect x="3" y="11" width="18" height="10" rx="2" />
-    <circle cx="12" cy="5" r="2" />
-    <path d="M12 7v4M8 16h.01M16 16h.01" />
-  </ng-container>
-
-  <!-- Mic / Voice Interaction -->
-  <ng-container *ngSwitchCase="'mic'">
-    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
-    <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8" />
-  </ng-container>
-
-  <!-- Shield Check / Proctored Environment -->
-  <ng-container *ngSwitchCase="'shield-check'">
-    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-    <path d="M9 12l2 2 4-4" />
-  </ng-container>
-
-  <!-- Lock / Privacy -->
-  <ng-container *ngSwitchCase="'lock'">
-    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-  </ng-container>
-
-  <!-- Code / Monaco Editor -->
-  <ng-container *ngSwitchCase="'code'">
-    <polyline points="16 18 22 12 16 6" />
-    <polyline points="8 6 2 12 8 18" />
-  </ng-container>
-
-  <!-- Terminal -->
-  <ng-container *ngSwitchCase="'terminal'">
-    <polyline points="4 17 10 11 4 5" />
-    <line x1="12" y1="19" x2="20" y2="19" />
-  </ng-container>
-
-  <!-- Bar Chart / Analytics -->
-  <ng-container *ngSwitchCase="'bar-chart'">
-    <line x1="12" y1="20" x2="12" y2="10" />
-    <line x1="18" y1="20" x2="18" y2="4" />
-    <line x1="6" y1="20" x2="6" y2="16" />
-  </ng-container>
-
-  <!-- Line Chart -->
-  <ng-container *ngSwitchCase="'line-chart'">
-    <path d="M3 3v18h18" />
-    <path d="M18.5 8.5l-5 5L10 10l-4.5 4.5" />
-  </ng-container>
-
-  <!-- Target / Role Prep -->
-  <ng-container *ngSwitchCase="'target'">
-    <circle cx="12" cy="12" r="10" />
-    <circle cx="12" cy="12" r="6" />
-    <circle cx="12" cy="12" r="2" />
-  </ng-container>
-
-  <!-- File Text / Resume -->
-  <ng-container *ngSwitchCase="'file-text'">
-    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-    <polyline points="14 2 14 8 20 8" />
-    <line x1="16" y1="13" x2="8" y2="13" />
-    <line x1="16" y1="17" x2="8" y2="17" />
-    <polyline points="10 9 9 9 8 9" />
-  </ng-container>
-
-  <!-- File Up -->
-  <ng-container *ngSwitchCase="'file-up'">
-    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-    <polyline points="14 2 14 8 20 8" />
-    <path d="M12 12v6M9 15l3-3 3 3" />
-  </ng-container>
-
-  <!-- File Search -->
-  <ng-container *ngSwitchCase="'file-search'">
-    <path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v3" />
-    <polyline points="14 2 14 8 20 8" />
-    <circle cx="9" cy="14" r="3" />
-    <path d="M11.5 16.5L14 19" />
-  </ng-container>
-
-  <!-- Briefcase / Job Description -->
-  <ng-container *ngSwitchCase="'briefcase'">
-    <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-  </ng-container>
-
-  <!-- Arrow Right -->
-  <ng-container *ngSwitchCase="'arrow-right'">
-    <line x1="5" y1="12" x2="19" y2="12" />
-    <polyline points="12 5 19 12 12 19" />
-  </ng-container>
-
-  <!-- Arrow Left -->
-  <ng-container *ngSwitchCase="'arrow-left'">
-    <line x1="19" y1="12" x2="5" y2="12" />
-    <polyline points="12 19 5 12 12 5" />
-  </ng-container>
-
-  <!-- Check -->
-  <ng-container *ngSwitchCase="'check'">
-    <polyline points="20 6 9 17 4 12" />
-  </ng-container>
-
-  <!-- X -->
-  <ng-container *ngSwitchCase="'x'">
-    <line x1="18" y1="6" x2="6" y2="18" />
-    <line x1="6" y1="6" x2="18" y2="18" />
-  </ng-container>
-
-  <!-- Zap / Pro Feature -->
-  <ng-container *ngSwitchCase="'zap'">
-    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-  </ng-container>
-
-  <!-- Mail -->
-  <ng-container *ngSwitchCase="'mail'">
-    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-    <polyline points="22,6 12,13 2,6" />
-  </ng-container>
-
-  <!-- Message Square -->
-  <ng-container *ngSwitchCase="'message-square'">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-  </ng-container>
-
-  <!-- Bug -->
-  <ng-container *ngSwitchCase="'bug'">
-    <rect width="8" height="14" x="8" y="6" rx="4" />
-    <path d="m19 7-3 2M5 7l3 2M19 19l-3-2M5 19l3 2M20 13h-4M4 13h4M10 4l1 2M14 4l-1 2" />
-  </ng-container>
-
-  <!-- Lightbulb -->
-  <ng-container *ngSwitchCase="'lightbulb'">
-    <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
-    <path d="M9 18h6M10 22h4" />
-  </ng-container>
-
-  <!-- Check Circle -->
-  <ng-container *ngSwitchCase="'check-circle'">
-    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-    <polyline points="22 4 12 14.01 9 11.01" />
-  </ng-container>
-
-  <!-- Clock -->
-  <ng-container *ngSwitchCase="'clock'">
-    <circle cx="12" cy="12" r="10" />
-    <polyline points="12 6 12 12 16 14" />
-  </ng-container>
-
-  <!-- Globe -->
-  <ng-container *ngSwitchCase="'globe'">
-    <circle cx="12" cy="12" r="10" />
-    <line x1="2" y1="12" x2="22" y2="12" />
-    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-  </ng-container>
-
-  <!-- Scale -->
-  <ng-container *ngSwitchCase="'scale'">
-    <path d="M16 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1zM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1zM7 21h10M12 3v18M3 7h18" />
-  </ng-container>
-
-  <!-- Gift -->
-  <ng-container *ngSwitchCase="'gift'">
-    <polyline points="20 12 20 22 4 22 4 12" />
-    <rect x="2" y="7" width="20" height="5" />
-    <line x1="12" y1="22" x2="12" y2="7" />
-    <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
-    <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
-  </ng-container>
-
-  <!-- Spinner / Loader -->
-  <ng-container *ngSwitchCase="'spinner'">
-    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-  </ng-container>
-
-  <!-- Alert Triangle -->
-  <ng-container *ngSwitchCase="'alert-triangle'">
-    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-    <line x1="12" y1="9" x2="12" y2="13" />
-    <line x1="12" y1="17" x2="12.01" y2="17" />
-  </ng-container>
-
-  <!-- User -->
-  <ng-container *ngSwitchCase="'user'">
-    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-    <circle cx="12" cy="7" r="4" />
-  </ng-container>
-
-  <!-- Layers -->
-  <ng-container *ngSwitchCase="'layers'">
-    <polygon points="12 2 2 7 12 12 22 7 12 2" />
-    <polyline points="2 17 12 22 22 17" />
-    <polyline points="2 12 12 17 22 12" />
-  </ng-container>
+  @switch (name()) {
+    <!-- Logo: Developer brand mark with code brackets & AI spark -->
+    @case ('logo') {
+      <ng-container>
+        <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="2" />
+        <path d="M8 10l-2.5 2 2.5 2" stroke="currentColor" stroke-width="2" />
+        <path d="M16 10l2.5 2-2.5 2" stroke="currentColor" stroke-width="2" />
+        <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+      </ng-container>
+    }
+    <!-- Sparkles / AI -->
+    @case ('sparkles') {
+      <ng-container>
+        <path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4L12 2z" />
+        <path d="M19 16l1.2 2.8L23 20l-2.8 1.2L19 24l-1.2-2.8L15 20l2.8-1.2L19 16z" />
+      </ng-container>
+    }
+    <!-- Brain / Adaptive Intelligence -->
+    @case ('brain') {
+      <ng-container>
+        <path
+          d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-5.04z"
+        />
+        <path
+          d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-5.04z"
+        />
+      </ng-container>
+    }
+    <!-- CPU / Processing -->
+    @case ('cpu') {
+      <ng-container>
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <rect x="9" y="9" width="6" height="6" />
+        <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+      </ng-container>
+    }
+    <!-- Bot / AI Agent -->
+    @case ('bot') {
+      <ng-container>
+        <rect x="3" y="11" width="18" height="10" rx="2" />
+        <circle cx="12" cy="5" r="2" />
+        <path d="M12 7v4M8 16h.01M16 16h.01" />
+      </ng-container>
+    }
+    <!-- Mic / Voice Interaction -->
+    @case ('mic') {
+      <ng-container>
+        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8" />
+      </ng-container>
+    }
+    <!-- Shield Check / Proctored Environment -->
+    @case ('shield-check') {
+      <ng-container>
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="M9 12l2 2 4-4" />
+      </ng-container>
+    }
+    <!-- Lock / Privacy -->
+    @case ('lock') {
+      <ng-container>
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      </ng-container>
+    }
+    <!-- Code / Monaco Editor -->
+    @case ('code') {
+      <ng-container>
+        <polyline points="16 18 22 12 16 6" />
+        <polyline points="8 6 2 12 8 18" />
+      </ng-container>
+    }
+    <!-- Terminal -->
+    @case ('terminal') {
+      <ng-container>
+        <polyline points="4 17 10 11 4 5" />
+        <line x1="12" y1="19" x2="20" y2="19" />
+      </ng-container>
+    }
+    <!-- Bar Chart / Analytics -->
+    @case ('bar-chart') {
+      <ng-container>
+        <line x1="12" y1="20" x2="12" y2="10" />
+        <line x1="18" y1="20" x2="18" y2="4" />
+        <line x1="6" y1="20" x2="6" y2="16" />
+      </ng-container>
+    }
+    <!-- Line Chart -->
+    @case ('line-chart') {
+      <ng-container>
+        <path d="M3 3v18h18" />
+        <path d="M18.5 8.5l-5 5L10 10l-4.5 4.5" />
+      </ng-container>
+    }
+    <!-- Target / Role Prep -->
+    @case ('target') {
+      <ng-container>
+        <circle cx="12" cy="12" r="10" />
+        <circle cx="12" cy="12" r="6" />
+        <circle cx="12" cy="12" r="2" />
+      </ng-container>
+    }
+    <!-- File Text / Resume -->
+    @case ('file-text') {
+      <ng-container>
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="16" y1="13" x2="8" y2="13" />
+        <line x1="16" y1="17" x2="8" y2="17" />
+        <polyline points="10 9 9 9 8 9" />
+      </ng-container>
+    }
+    <!-- File Up -->
+    @case ('file-up') {
+      <ng-container>
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <path d="M12 12v6M9 15l3-3 3 3" />
+      </ng-container>
+    }
+    <!-- File Search -->
+    @case ('file-search') {
+      <ng-container>
+        <path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v3" />
+        <polyline points="14 2 14 8 20 8" />
+        <circle cx="9" cy="14" r="3" />
+        <path d="M11.5 16.5L14 19" />
+      </ng-container>
+    }
+    <!-- Briefcase / Job Description -->
+    @case ('briefcase') {
+      <ng-container>
+        <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+      </ng-container>
+    }
+    <!-- Arrow Right -->
+    @case ('arrow-right') {
+      <ng-container>
+        <line x1="5" y1="12" x2="19" y2="12" />
+        <polyline points="12 5 19 12 12 19" />
+      </ng-container>
+    }
+    <!-- Arrow Left -->
+    @case ('arrow-left') {
+      <ng-container>
+        <line x1="19" y1="12" x2="5" y2="12" />
+        <polyline points="12 19 5 12 12 5" />
+      </ng-container>
+    }
+    <!-- Check -->
+    @case ('check') {
+      <ng-container>
+        <polyline points="20 6 9 17 4 12" />
+      </ng-container>
+    }
+    <!-- X -->
+    @case ('x') {
+      <ng-container>
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </ng-container>
+    }
+    <!-- Zap / Pro Feature -->
+    @case ('zap') {
+      <ng-container>
+        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+      </ng-container>
+    }
+    <!-- Mail -->
+    @case ('mail') {
+      <ng-container>
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+        <polyline points="22,6 12,13 2,6" />
+      </ng-container>
+    }
+    <!-- Message Square -->
+    @case ('message-square') {
+      <ng-container>
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </ng-container>
+    }
+    <!-- Bug -->
+    @case ('bug') {
+      <ng-container>
+        <rect width="8" height="14" x="8" y="6" rx="4" />
+        <path d="m19 7-3 2M5 7l3 2M19 19l-3-2M5 19l3 2M20 13h-4M4 13h4M10 4l1 2M14 4l-1 2" />
+      </ng-container>
+    }
+    <!-- Lightbulb -->
+    @case ('lightbulb') {
+      <ng-container>
+        <path
+          d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"
+        />
+        <path d="M9 18h6M10 22h4" />
+      </ng-container>
+    }
+    <!-- Check Circle -->
+    @case ('check-circle') {
+      <ng-container>
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </ng-container>
+    }
+    <!-- Clock -->
+    @case ('clock') {
+      <ng-container>
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </ng-container>
+    }
+    <!-- Globe -->
+    @case ('globe') {
+      <ng-container>
+        <circle cx="12" cy="12" r="10" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </ng-container>
+    }
+    <!-- Scale -->
+    @case ('scale') {
+      <ng-container>
+        <path
+          d="M16 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1zM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1zM7 21h10M12 3v18M3 7h18"
+        />
+      </ng-container>
+    }
+    <!-- Gift -->
+    @case ('gift') {
+      <ng-container>
+        <polyline points="20 12 20 22 4 22 4 12" />
+        <rect x="2" y="7" width="20" height="5" />
+        <line x1="12" y1="22" x2="12" y2="7" />
+        <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+        <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+      </ng-container>
+    }
+    <!-- Spinner / Loader -->
+    @case ('spinner') {
+      <ng-container>
+        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+      </ng-container>
+    }
+    <!-- Alert Triangle -->
+    @case ('alert-triangle') {
+      <ng-container>
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </ng-container>
+    }
+    <!-- User -->
+    @case ('user') {
+      <ng-container>
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </ng-container>
+    }
+    <!-- Layers -->
+    @case ('layers') {
+      <ng-container>
+        <polygon points="12 2 2 7 12 12 22 7 12 2" />
+        <polyline points="2 17 12 22 22 17" />
+        <polyline points="2 12 12 17 22 12" />
+      </ng-container>
+    }
+  }
 </svg>

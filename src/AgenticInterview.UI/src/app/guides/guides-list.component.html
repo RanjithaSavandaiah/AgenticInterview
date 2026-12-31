@@ -1,60 +1,43 @@
 <div class="page">
-  <!-- Navigation -->
-  <nav class="nav glass">
-    <a routerLink="/" class="nav-logo">
-      <span class="logo-icon-wrapper">
-        <app-icon name="logo" size="22" class="brand-logo-icon"></app-icon>
-      </span>
-      <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
-    </a>
-    <div class="nav-links">
-      <a routerLink="/">Home</a>
-      <a routerLink="/guides" class="active">Guides</a>
-      <a routerLink="/pricing">Pricing</a>
-      <a routerLink="/about">About</a>
-      <a routerLink="/contact">Contact</a>
-      <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="nav-creator-badge" title="Created by Ranjitha Savandaiah">
-        <app-icon name="code" size="14"></app-icon>
-        <span>@RanjithaSavandaiah</span>
-      </a>
-      <a routerLink="/register" class="nav-btn nav-btn-primary">Start Practice</a>
-    </div>
-  </nav>
+  <app-site-header />
 
   <main class="main-content">
     <!-- Hero Section -->
     <header class="guides-hero">
       <div class="hero-badge">
-        <app-icon name="sparkles" size="14"></app-icon>
+        <app-icon name="sparkles" size="14" />
         <span>Interview Preparation & Engineering Guides</span>
       </div>
-      <h1 class="hero-title">
-        The Complete <span class="gradient-text">Interview Preparation</span> Library
-      </h1>
+      <h1 class="hero-title">The Complete <span class="gradient-text">Interview Preparation</span> Library</h1>
       <p class="hero-subtitle">
-        In-depth, battle-tested guides on behavioral STAR frameworks, system design roadmaps, algorithmic patterns, C#/.NET 10 internals, and modern frontend architecture to help you land top engineering offers.
+        Practical guides for every step of an application: preparing, answering, coding, designing, negotiating and
+        following up. Every guide has worked examples you can use today.
       </p>
 
       <!-- Search & Filters -->
       <div class="filter-controls">
         <div class="search-box glass">
-          <app-icon name="file-search" size="18" class="search-icon"></app-icon>
+          <app-icon name="file-search" size="18" class="search-icon" />
           <input
             type="text"
             placeholder="Search guides by title, keyword, or technology..."
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)"
+            aria-label="Search guides"
+            [value]="searchQuery()"
+            (input)="searchQuery.set($any($event.target).value)"
           />
         </div>
 
         <div class="category-pills">
-          <button
-            *ngFor="let cat of categories"
-            class="pill-btn"
-            [class.active]="selectedCategory() === cat"
-            (click)="selectCategory(cat)">
-            {{ cat }}
-          </button>
+          @for (cat of categories; track cat) {
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="selectedCategory() === cat"
+              (click)="selectedCategory.set(cat)"
+            >
+              {{ cat }}
+            </button>
+          }
         </div>
       </div>
     </header>
@@ -62,91 +45,75 @@
     <!-- Guides Grid -->
     <section class="guides-grid-section">
       <div class="guides-grid">
-        <article *ngFor="let guide of filteredGuides()" class="guide-card glass">
-          <div class="card-meta">
-            <span class="category-badge">{{ guide.category }}</span>
-            <span class="read-time">
-              <app-icon name="clock" size="13"></app-icon>
-              {{ guide.readTime }}
-            </span>
-          </div>
-
-          <h2 class="card-title">
-            <a [routerLink]="['/guides', guide.slug]">{{ guide.title }}</a>
-          </h2>
-
-          <p class="card-summary">{{ guide.summary }}</p>
-
-          <div class="card-tags">
-            <span *ngFor="let tag of guide.tags" class="tag">{{ tag }}</span>
-          </div>
-
-          <div class="card-footer">
-            <div class="author-meta">
-              <img [src]="guide.authorAvatar" [alt]="guide.author" class="author-img" />
-              <div class="author-details">
-                <span class="author-name">{{ guide.author }}</span>
-                <span class="author-date">{{ guide.publishedDate }}</span>
-              </div>
+        @for (guide of filteredGuides(); track guide.slug) {
+          <article class="guide-card glass">
+            <div class="card-meta">
+              <span class="category-badge">{{ guide.category }}</span>
+              <span class="read-time">
+                <app-icon name="clock" size="13" />
+                {{ guide.minutes }} min read
+              </span>
             </div>
-
-            <a [routerLink]="['/guides', guide.slug]" class="read-btn">
-              <span>Read Guide</span>
-              <app-icon name="arrow-right" size="14"></app-icon>
-            </a>
-          </div>
-        </article>
+            <h2 class="card-title">
+              <a [routerLink]="['/guides', guide.slug]">{{ guide.title }}</a>
+            </h2>
+            <p class="card-summary">{{ guide.summary }}</p>
+            <div class="card-tags">
+              @for (tag of guide.tags; track tag) {
+                <span class="tag">{{ tag }}</span>
+              }
+            </div>
+            <div class="card-footer">
+              <div class="author-meta">
+                <img src="assets/ranjitha.webp" alt="" width="32" height="32" loading="lazy" class="author-img" />
+                <div class="author-details">
+                  <span class="author-name">Ranjitha Savandaiah</span>
+                  <span class="author-date">{{ guide.updated ?? guide.published | date: 'mediumDate' }}</span>
+                </div>
+              </div>
+              <a [routerLink]="['/guides', guide.slug]" class="read-btn">
+                <span>Read Guide</span>
+                <app-icon name="arrow-right" size="14" />
+              </a>
+            </div>
+          </article>
+        }
       </div>
 
-      <div *ngIf="filteredGuides().length === 0" class="empty-state glass">
-        <app-icon name="file-search" size="36"></app-icon>
-        <h3>No matching guides found</h3>
-        <p>Try refining your search terms or selecting "All" categories.</p>
-        <button class="btn-clear" (click)="searchQuery.set(''); selectCategory('All')">Reset Filters</button>
-      </div>
+      @if (filteredGuides().length === 0) {
+        <div class="empty-state glass">
+          <app-icon name="file-search" size="36" />
+          <h3>No matching guides found</h3>
+          <p>Try refining your search terms or selecting "All" categories.</p>
+          <button type="button" class="btn-clear" (click)="searchQuery.set(''); selectedCategory.set('All')">
+            Reset Filters
+          </button>
+        </div>
+      }
     </section>
+
+    <app-ad-banner />
 
     <!-- Practice CTA -->
     <section class="cta-banner glass">
       <div class="cta-content">
         <div class="cta-icon-wrapper">
-          <app-icon name="bot" size="28"></app-icon>
+          <app-icon name="bot" size="28" />
         </div>
         <div class="cta-text">
           <h2>Put Your Knowledge Into Practice</h2>
-          <p>Read the guides, then simulate realistic interviews with adaptive AI questions, voice conversation, and live code evaluation.</p>
+          <p>
+            Read the guides, then simulate realistic interviews with adaptive AI questions, voice conversation, and live
+            code evaluation.
+          </p>
         </div>
       </div>
       <a routerLink="/register" class="btn btn-primary">
         <span>Start Free Mock Interview</span>
-        <app-icon name="arrow-right" size="16"></app-icon>
+        <app-icon name="arrow-right" size="16" />
       </a>
     </section>
 
-    <!-- Footer -->
-    <footer class="footer">
-      <div class="footer-links">
-        <a routerLink="/">Home</a>
-        <a routerLink="/guides" class="active">Guides</a>
-        <a routerLink="/about">About</a>
-        <a routerLink="/pricing">Pricing</a>
-        <a routerLink="/contact">Contact</a>
-        <a routerLink="/privacy-policy">Privacy Policy</a>
-        <a routerLink="/terms">Terms of Service</a>
-      </div>
-      <div class="footer-bottom">
-        <p class="footer-copy">&copy; 2026 AgenticInterview. Engineered with ❤️ by <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="creator-link">Ranjitha Savandaiah</a>.</p>
-        <div class="footer-social-links">
-          <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
-            <app-icon name="code" size="15"></app-icon>
-            <span>GitHub</span>
-          </a>
-          <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
-            <app-icon name="user" size="15"></app-icon>
-            <span>LinkedIn</span>
-          </a>
-        </div>
-      </div>
-    </footer>
+    <app-site-footer />
   </main>
 </div>

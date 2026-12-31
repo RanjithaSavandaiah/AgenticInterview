@@ -1,0 +1,814 @@
+[
+  {
+    "id": "overview",
+    "title": "Overview",
+    "lead": "AgenticInterview is a mock interview conducted by a team of AI agents. One of them talks to the candidate; the others listen, check facts, review code and watch for cheating. This demo shows how it is built. Every excerpt is taken from the source code, and a test fails when one no longer matches.",
+    "notes": "Start with the live run: it makes the rest concrete. Use the arrow keys to move between chapters. Allow about 20 minutes, or five if you only show Live run and Agentic design.",
+    "items": [
+      {
+        "name": "One interview is one workflow",
+        "text": "The whole conversation is a graph of steps, from the welcome to the evaluation. It is ordinary code: it can be read, tested and drawn.",
+        "file": "src/AgenticInterview.AgenticSystem/Workflows/InterviewWorkflowFactory.cs",
+        "code": [
+          "return new WorkflowBuilder(welcome)",
+          "    .WithName(\"interview\")",
+          "    .WithDescription(\"Conducts, observes and evaluates one interview.\")",
+          "    .AddEdge(welcome, candidate)",
+          "    .AddEdge(candidate, router)"
+        ]
+      },
+      {
+        "name": "Eight agents with one job each",
+        "text": "A small, focused prompt is easier to test and to improve than one that has to do everything.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/InterviewAgentFactory.cs",
+        "code": [
+          "public sealed record InterviewAgents(",
+          "    AIAgent Moderator,",
+          "    AIAgent TechnicalInterviewer,",
+          "    AIAgent BehavioralInterviewer,",
+          "    AIAgent CodeReviewer,",
+          "    AIAgent FactChecker,",
+          "    AIAgent Observer,",
+          "    AIAgent Proctor,",
+          "    AIAgent Evaluator);"
+        ]
+      },
+      {
+        "name": "Layers that point inwards",
+        "text": "The domain knows nobody, the application knows the domain, and infrastructure and API plug in from outside. Replacing SQLite with PostgreSQL did not touch a single use case.",
+        "file": "src/AgenticInterview.Api/Program.cs",
+        "code": [
+          "builder.Services.AddApplication();",
+          "builder.Services.AddInfrastructure(builder.Configuration);",
+          "builder.Services.AddAgenticSystem();"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "live",
+    "title": "Live run",
+    "lead": "A complete interview, running on the server right now. The workflow, the agents, their tools, the vector search and the trace are real. The model and the candidate are scripted, so the demo needs no API key, costs nothing and always tells the same story.",
+    "notes": "Point out four moments. The observers light up together with the interviewer. The interviewer searches the resume before asking. In the trace, the interviewer runs twice in the first round, because its first draft contained no question. The fact checker catches a wrong claim about Kafka that the interviewer lets pass.",
+    "items": []
+  },
+  {
+    "id": "patterns",
+    "title": "Design patterns",
+    "lead": "Patterns are used where they remove a problem this application really has. Each card names the problem first.",
+    "notes": "If time is short, show Blackboard, Pipeline and Decorator. They explain most of the structure.",
+    "items": [
+      {
+        "name": "Blackboard",
+        "text": "Agents that call each other end up in a tangle. Here they only read from and write to a shared board, so an agent can be added without changing the others.",
+        "file": "src/AgenticInterview.AgenticSystem/Blackboard/InterviewBlackboard.cs",
+        "code": [
+          "public TranscriptEntry Post(string speaker, string content, TranscriptAudience audience, int? spokenSeconds = null)",
+          "{",
+          "    var entry = new TranscriptEntry(speaker, content, clock.GetUtcNow(), audience, spokenSeconds);",
+          "    lock (_gate)",
+          "    {",
+          "        _transcript.Add(entry);",
+          "        SignalChange();",
+          "    }",
+          "",
+          "    return entry;"
+        ]
+      },
+      {
+        "name": "Mediator (CQRS)",
+        "text": "Controllers, the SignalR hub and the background host all need the same use cases. Each one is a command or query with a single handler.",
+        "file": "src/AgenticInterview.Application/Features/Interviews/StartInterview.cs",
+        "code": [
+          "public sealed record StartInterviewCommand(",
+          "    Guid UserId,",
+          "    DocumentUpload Resume,",
+          "    DocumentUpload JobDescription,",
+          "    InterviewPreferences Preferences,",
+          "    Guid? RequestId = null) : IRequest<Guid>;"
+        ]
+      },
+      {
+        "name": "Pipeline (chain of responsibility)",
+        "text": "Access checks that every handler has to remember will be forgotten once. One behavior in front of all handlers cannot be.",
+        "file": "src/AgenticInterview.Application/PipelineBehaviors/SessionAccessBehavior.cs",
+        "code": [
+          "if (request is ISessionRequest { Requester.IsRecruiter: false } sessionRequest",
+          "    && await interviews.FindOwnerAsync(sessionRequest.SessionId, cancellationToken) != sessionRequest.Requester.UserId)",
+          "{",
+          "    // Same answer for \"missing\" and \"not yours\", so session ids cannot be probed.",
+          "    throw new NotFoundException(\"Interview not found.\");"
+        ]
+      },
+      {
+        "name": "Decorator",
+        "text": "Agents should not know that there are two AI providers. The fallback wraps the first one and looks exactly like it.",
+        "file": "src/AgenticInterview.Infrastructure/ArtificialIntelligence/FallbackChatClient.cs",
+        "code": [
+          "    return await base.GetResponseAsync(input, options, cancellationToken);",
+          "}",
+          "catch (Exception exception) when (!cancellationToken.IsCancellationRequested)",
+          "{",
+          "    ReportFallback(exception);",
+          "    return await fallback.GetResponseAsync(input, options, cancellationToken);"
+        ]
+      },
+      {
+        "name": "Adapter",
+        "text": "The live demo needs the outputs of an interview as events instead of SignalR messages and database updates. One small class translates; the workflow does not notice.",
+        "file": "src/AgenticInterview.AgenticSystem/Demo/DemoInterview.cs",
+        "code": [
+          "private sealed class Reporter(ChannelWriter<DemoEvent> events) : IConversationNotifier, ICommandSender, IProgress<WorkflowEvent>",
+          "{",
+          "    public void Report(DemoEvent demoEvent) => events.TryWrite(demoEvent);"
+        ]
+      },
+      {
+        "name": "Factory",
+        "text": "Agents are created per interview, with tools that are bound to it. That is what keeps one candidate out of the data of another.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/InterviewAgentFactory.cs",
+        "code": [
+          "public InterviewAgents Create(InterviewBrief brief, Func<IReadOnlyList<string>>? questionsToAvoid = null) => new(",
+          "    Build(AgentCatalog.Moderator, AgentInstructions.Moderator),",
+          "    AskUntilQuestion(Build(",
+          "        AgentCatalog.TechnicalInterviewer,",
+          "        AgentInstructions.TechnicalInterviewer(brief),",
+          "        [questions.AsTool()],",
+          "        [SearchResume(brief.CandidateId)]), questionsToAvoid),"
+        ]
+      },
+      {
+        "name": "Aggregate and domain events",
+        "text": "Rules such as \"three strikes end the interview\" live in one place and cannot be bypassed. Others react to the event without the aggregate knowing them.",
+        "file": "src/AgenticInterview.Domain/Entities/InterviewSession.cs",
+        "code": [
+          "_incidents.Add(incident);",
+          "Version++;",
+          "Raise(new ProctoringIncidentRecordedEvent(Id, incident.Id, type, _incidents.Count, Configuration.StrikeLimit));",
+          "",
+          "if (_incidents.Count >= Configuration.StrikeLimit)",
+          "{",
+          "    Terminate(\"Maximum proctoring strikes exceeded.\", now);"
+        ]
+      },
+      {
+        "name": "Repository and unit of work",
+        "text": "Events are published only after the data is committed, so nobody ever hears about something that was rolled back.",
+        "file": "src/AgenticInterview.Infrastructure/Persistence/UnitOfWork.cs",
+        "code": [
+          "// The data is committed, so its consequences have to follow even if the client has gone away.",
+          "foreach (var domainEvent in events)",
+          "{",
+          "    await publisher.Publish(domainEvent, CancellationToken.None);"
+        ]
+      },
+      {
+        "name": "Producer and consumer",
+        "text": "A web request must not wait for a 30-minute interview. It puts the interview into a channel, and a background service picks it up.",
+        "file": "src/AgenticInterview.AgenticSystem/Hosting/InterviewHost.cs",
+        "code": [
+          "await foreach (var blackboard in _queue.Reader.ReadAllAsync(CancellationToken.None))",
+          "{",
+          "    await _slots.WaitAsync(CancellationToken.None);",
+          "    _running[blackboard.SessionId] = RunAsync(blackboard, stoppingToken);"
+        ]
+      },
+      {
+        "name": "Idempotent request",
+        "text": "A double click or a retry after a lost connection must not cost two of three free interviews. A unique index on the request ID lets only one attempt win, on any number of servers and after a restart.",
+        "file": "src/AgenticInterview.Application/Features/Interviews/StartInterview.cs",
+        "code": [
+          "// A parallel attempt may have been faster. The unique index on the request ID lets only one of them win.",
+          "return await FindEarlierAttemptAsync(request, cancellationToken) ?? throw refusal;"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "agentic",
+    "title": "Agentic design",
+    "lead": "An agent decides for itself how to reach a goal. A dependable system also decides where it must not. Here code decides what happens next, and models decide what to say.",
+    "notes": "The key message: autonomy inside a step, determinism between steps. Ask the team which decisions in their own domain should never be left to a model.",
+    "items": [
+      {
+        "name": "Autonomy within limits",
+        "text": "The interviewer decides on its own whether to search the resume or the question bank. Which phase comes next is decided by code, because it has to be predictable.",
+        "file": "src/AgenticInterview.AgenticSystem/Workflows/InterviewWorkflowFactory.cs",
+        "code": [
+          ".AddEdge<InterviewTurn>(router, technical, turn => turn!.Phase == InterviewPhase.Technical, \"technical phase\")",
+          ".AddEdge<InterviewTurn>(router, behavioral, turn => turn!.Phase == InterviewPhase.Behavioral, \"behavioral phase\")",
+          ".AddEdge<InterviewTurn>(router, farewell, turn => turn!.Phase == InterviewPhase.Closing, \"closing\")"
+        ]
+      },
+      {
+        "name": "A human in the loop",
+        "text": "The candidate is part of the graph. The workflow halts at this port until the answer arrives; nothing polls and thinking time costs nothing.",
+        "file": "src/AgenticInterview.AgenticSystem/Workflows/InterviewWorkflowFactory.cs",
+        "code": [
+          "public static readonly RequestPort<CandidatePrompt, CandidateReply> Candidate =",
+          "    RequestPort.Create<CandidatePrompt, CandidateReply>(\"candidate\");"
+        ]
+      },
+      {
+        "name": "Agents that correct themselves",
+        "text": "A draft goes back to the agent with a reason if it contains no question, sounds scripted, is too long to say, or repeats an earlier question. In the live run you can see this as a second run of the interviewer.",
+        "file": "src/AgenticInterview.AgenticSystem/Conversation/QuestionReview.cs",
+        "code": [
+          "_ when !text.Contains('?') => \"Your reply must ask the candidate exactly one question.\",",
+          "_ when text.Count(character => character == '?') > MaxQuestionMarks => \"You asked several questions at once. Ask only the most important one.\",",
+          "_ when Formatting().IsMatch(text) => \"Your reply is spoken aloud. Remove all formatting and lists.\",",
+          "_ when StockPhrase().Match(text) is { Success: true } phrase => $\"\\\"{phrase.Value}\\\" sounds scripted. React to what the candidate actually said, or ask directly.\",",
+          "_ when text.Split(' ').Length > MaxWords => \"This is too long to say in one breath. Use at most three short sentences.\",",
+          "_ when questionsToAvoid.Any(earlier => Similarity(text, earlier) >= SameQuestion) => \"You have asked this before. Ask about something else.\","
+        ]
+      },
+      {
+        "name": "Reacting like a person",
+        "text": "Models treat every answer the same. Code recognizes a short answer, \"I don't know\" or a request for a hint, and tells the interviewer what a good colleague would do now.",
+        "file": "src/AgenticInterview.AgenticSystem/Conversation/ConversationCues.cs",
+        "code": [
+          "{ Answer: { } answer } when DoesNotKnow().IsMatch(answer) =>",
+          "    \"The candidate does not know. Say in a few words that this is fine, then ask how they would find out, or about something closely related they are more likely to know.\",",
+          "{ Answer: { } answer } when CountWords(answer) < BriefAnswer =>",
+          "    \"The answer was brief. Encourage the candidate to go one step deeper by asking for a concrete example or the reason behind it.\","
+        ]
+      },
+      {
+        "name": "Specialists in parallel",
+        "text": "Observer, fact checker and proctor work while the next question is being prepared. The candidate never waits for them.",
+        "file": "src/AgenticInterview.AgenticSystem/Workflows/InterviewWorkflowFactory.cs",
+        "code": [
+          ".AddEdge<InterviewTurn>(router, observer, turn => turn!.Reply.Answer is not null, \"every answer\")",
+          ".AddEdge<InterviewTurn>(router, factChecker, turn => turn is { Phase: InterviewPhase.Technical, Reply.Answer: not null }, \"technical answers\")",
+          ".AddEdge<InterviewTurn>(router, proctor, turn => turn!.Incidents.Count > 0, \"on incidents\")"
+        ]
+      },
+      {
+        "name": "Least privilege",
+        "text": "Agents hold two read-only tools. The candidate ID is not a parameter, so even a manipulated model cannot ask for somebody else.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/InterviewAgentFactory.cs",
+        "code": [
+          "private TextSearchProvider SearchResume(Guid candidateId) => new(",
+          "    async (query, cancellationToken) =>",
+          "    {",
+          "        var passages = await resumeSearch.SearchAsync(candidateId, query, cancellationToken);"
+        ]
+      },
+      {
+        "name": "Failure is a normal case",
+        "text": "If every model is down, the question comes from the question bank and the interview goes on.",
+        "file": "src/AgenticInterview.AgenticSystem/Workflows/ConversationExecutors.cs",
+        "code": [
+          "var question = await runner.AskAsync(interviewer, conversation, cancellationToken, ConversationCues.For(message, isFirstQuestion))",
+          "    ?? await questions.NextAsync(behavioral, AlreadyAsked(snapshot), cancellationToken);"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "maf",
+    "title": "Agent Framework",
+    "lead": "The Microsoft Agent Framework (MAF) brings agents and workflows to .NET. This application uses version 1.29.",
+    "notes": "MAF is the successor of Semantic Kernel and AutoGen. Mention that agents are plain objects behind AIAgent, so everything on this page can be unit tested with a fake model.",
+    "items": [
+      {
+        "name": "Workflows with conditional edges",
+        "text": "Steps are typed, edges carry conditions, and steps that are due at the same time run in parallel.",
+        "file": "src/AgenticInterview.AgenticSystem/Workflows/InterviewWorkflowFactory.cs",
+        "code": [
+          ".AddEdge<InterviewTurn>(router, factChecker, turn => turn is { Phase: InterviewPhase.Technical, Reply.Answer: not null }, \"technical answers\")"
+        ]
+      },
+      {
+        "name": "RequestPort",
+        "text": "A typed gap in the workflow for input from outside. The runner sees either a request or the outcome, and resumes with the reply.",
+        "file": "src/AgenticInterview.AgenticSystem/Workflows/InterviewRunner.cs",
+        "code": [
+          "case ExternalRequest request:",
+          "    var reply = await blackboard.ReadReplyAsync(deadline - clock.GetUtcNow(), cancellationToken);",
+          "    await run.SendResponseAsync(request.CreateResponse(reply));",
+          "    break;"
+        ]
+      },
+      {
+        "name": "LoopAgent",
+        "text": "Runs an agent again until an evaluator is satisfied, at most three times.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/InterviewAgentFactory.cs",
+        "code": [
+          "private LoopAgent AskUntilQuestion(AIAgent interviewer, Func<IReadOnlyList<string>>? questionsToAvoid) => new(",
+          "    interviewer,",
+          "    new DelegateLoopEvaluator((context, _) => ValueTask.FromResult(",
+          "        QuestionReview.Check(context.LastResponse.Text, questionsToAvoid?.Invoke() ?? []))),",
+          "    new LoopAgentOptions { MaxIterations = MaxAttempts, NonStreamingReturnsLastResponseOnly = true },",
+          "    loggerFactory);"
+        ]
+      },
+      {
+        "name": "Instructions for a single run",
+        "text": "Run options add a cue to the instructions of an agent for one answer only. It never becomes part of the conversation, where the candidate could imitate it.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/AgentRunner.cs",
+        "code": [
+          "var options = cue is null ? null : new ChatClientAgentRunOptions(new ChatOptions { Instructions = cue });",
+          "var response = await agent.RunAsync(messages, options: options, cancellationToken: cancellationToken);"
+        ]
+      },
+      {
+        "name": "Context compaction",
+        "text": "Long interviews would exceed the context window. Old turns are compacted once the limit gets close.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/InterviewAgentFactory.cs",
+        "code": [
+          "var compaction = new CompactionProvider(",
+          "    new ContextWindowCompactionStrategy(options.Value.MaxContextTokens, maxOutputTokens),",
+          "    loggerFactory: loggerFactory);"
+        ]
+      },
+      {
+        "name": "Context providers",
+        "text": "Capabilities such as the resume search are attached to an agent instead of being written into it.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/InterviewAgentFactory.cs",
+        "code": ["AIContextProviders = [compaction, .. contextProviders ?? []]"]
+      },
+      {
+        "name": "Structured output",
+        "text": "The evaluator returns an object, not prose. The framework derives the JSON schema from the type.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/AgentRunner.cs",
+        "code": [
+          "var response = await agent.RunAsync<T>(messages, cancellationToken: cancellationToken);",
+          "return response.Result;"
+        ]
+      },
+      {
+        "name": "Built-in telemetry",
+        "text": "Agents and workflows report spans that follow the OpenTelemetry conventions for generative AI.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/InterviewAgentFactory.cs",
+        "code": [".AsBuilder()", ".UseOpenTelemetry(InterviewTelemetry.SourceName)", ".Build();"]
+      },
+      {
+        "name": "Diagrams from the workflow",
+        "text": "The diagram is rendered from the graph that runs, so it cannot be out of date.",
+        "file": "src/AgenticInterview.AgenticSystem/Workflows/WorkflowDiagram.cs",
+        "code": ["return (workflow.ToMermaidString(), workflow.ToDotString());"]
+      },
+      {
+        "name": "Agent evaluation",
+        "text": "Quality checks run as normal tests: exactly one question, and short enough to be spoken.",
+        "file": "tests/AgenticInterview.AgenticSystem.Tests/AgentTests.cs",
+        "code": [
+          "var evaluator = new LocalEvaluator(",
+          "    EvalChecks.NonEmpty(),",
+          "    FunctionEvaluator.Create(\"asks_one_question\", (string response) => response.Count(character => character == '?') == 1),",
+          "    FunctionEvaluator.Create(\"short_enough_to_speak\", (string response) => response.Split(' ').Length < 80));"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rag",
+    "title": "RAG",
+    "lead": "Retrieval-augmented generation gives a model knowledge it was not trained on, in this case the resume. The resume is split, embedded and stored in a vector database. Agents retrieve only the passages they need.",
+    "notes": "In the live run, the panel \"Resume search\" shows a real query against the real vector database. The demo compares words; with an API key, embeddings compare meaning, so \"event streaming\" also finds Kafka.",
+    "items": [
+      {
+        "name": "1. Split",
+        "text": "Consecutive lines stay together up to 400 characters, so a heading keeps the text below it.",
+        "file": "src/AgenticInterview.Infrastructure/ArtificialIntelligence/ResumeSearch.cs",
+        "code": [
+          "if (chunk.Length > 0 && chunk.Length + line.Length > TargetChunkLength)",
+          "{",
+          "    yield return chunk;",
+          "    chunk = string.Empty;",
+          "}",
+          "",
+          "chunk = chunk.Length == 0 ? line : $\"{chunk}\\n{line}\";"
+        ]
+      },
+      {
+        "name": "2. Embed and store",
+        "text": "Each passage becomes a vector of 768 numbers and is stored in sqlite-vec, inside the application. There is no extra server to run.",
+        "file": "src/AgenticInterview.Infrastructure/ArtificialIntelligence/ResumeSearch.cs",
+        "code": [
+          "public string CandidateId { get; set; } = string.Empty;",
+          "",
+          "[VectorStoreData]",
+          "public string Text { get; set; } = string.Empty;",
+          "",
+          "[VectorStoreVector(Dimensions, DistanceFunction = DistanceFunction.CosineDistance)]",
+          "public ReadOnlyMemory<float> Embedding { get; set; }"
+        ]
+      },
+      {
+        "name": "3. Retrieve, only for this candidate",
+        "text": "The filter is part of the query, not of the prompt. A model cannot talk its way around it.",
+        "file": "src/AgenticInterview.Infrastructure/ArtificialIntelligence/ResumeSearch.cs",
+        "code": [
+          "var vector = await embeddings.GenerateVectorAsync(query, cancellationToken: cancellationToken);",
+          "var options = new VectorSearchOptions<ResumeChunk> { Filter = chunk => chunk.CandidateId == owner };"
+        ]
+      },
+      {
+        "name": "4. Only when needed",
+        "text": "The search is a tool instead of a fixed step. The agent decides when to look something up, which keeps prompts short. This is called agentic RAG.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/InterviewAgentFactory.cs",
+        "code": [
+          "new TextSearchProviderOptions",
+          "{",
+          "    SearchTime = TextSearchProviderOptions.TextSearchBehavior.OnDemandFunctionCalling,",
+          "    FunctionToolName = \"search_candidate_resume\",",
+          "    FunctionToolDescription = \"Finds passages about a topic in the candidate's resume.\""
+        ]
+      },
+      {
+        "name": "5. Forget",
+        "text": "After the interview the vectors are deleted, whether it was completed, cancelled or crashed.",
+        "file": "src/AgenticInterview.AgenticSystem/Hosting/InterviewHost.cs",
+        "code": ["await resumes.RemoveAsync(blackboard.Brief.CandidateId, CancellationToken.None);"]
+      }
+    ]
+  },
+  {
+    "id": "observability",
+    "title": "Observability",
+    "lead": "When an agent gives a strange answer, \"it works on my machine\" does not help. Every interview is one trace that shows who did what, for how long, and with which tool.",
+    "notes": "Go back to the trace of the live run and select a model call. The gen_ai tags are a standard, so Aspire, Grafana, Jaeger and Azure Monitor understand them without configuration.",
+    "items": [
+      {
+        "name": "Traces across all layers",
+        "text": "Web requests, workflow steps, agents, model calls, tools and PostgreSQL queries end up in the same trace.",
+        "file": "src/AgenticInterview.Infrastructure/Observability/ObservabilityExtensions.cs",
+        "code": [
+          "private static readonly string[] Sources = [\"AgenticInterview\", \"Microsoft.Agents.AI.Workflows\", \"Npgsql\"];"
+        ]
+      },
+      {
+        "name": "One setting to export",
+        "text": "Without the standard OTLP variable nothing leaves the process. With it, any OpenTelemetry backend works.",
+        "file": "src/AgenticInterview.Infrastructure/Observability/ObservabilityExtensions.cs",
+        "code": [
+          "if (!string.IsNullOrWhiteSpace(configuration[\"OTEL_EXPORTER_OTLP_ENDPOINT\"]))",
+          "{",
+          "    telemetry.UseOtlpExporter();"
+        ]
+      },
+      {
+        "name": "Metrics that mean something",
+        "text": "Frameworks measure latency and tokens. The application adds what they cannot know, such as interviews and strikes.",
+        "file": "src/AgenticInterview.AgenticSystem/Telemetry/InterviewTelemetry.cs",
+        "code": [
+          "public static Counter<long> InterviewsStarted { get; } =",
+          "    Meter.CreateCounter<long>(\"interviews.started\", \"{interview}\", \"Interviews the candidate has joined\");"
+        ]
+      },
+      {
+        "name": "Structured, fast logging",
+        "text": "Log methods are generated at compile time. Payloads are never logged, because they contain resumes and passwords.",
+        "file": "src/AgenticInterview.Application/PipelineBehaviors/LoggingBehavior.cs",
+        "code": [
+          "// Only the request name is logged: payloads contain resumes, answers and passwords.",
+          "var name = typeof(TRequest).Name;"
+        ]
+      },
+      {
+        "name": "Watching inside the process",
+        "text": "The live demo uses the same spans. A listener picks those of one trace and sends them to the browser.",
+        "file": "src/AgenticInterview.AgenticSystem/Demo/SpanRecorder.cs",
+        "code": [
+          "Sample = (ref ActivityCreationOptions<ActivityContext> options) =>",
+          "    options.TraceId == trace ? ActivitySamplingResult.AllDataAndRecorded : ActivitySamplingResult.None,"
+        ]
+      },
+      {
+        "name": "Health checks",
+        "text": "The hosting platform restarts the container when the database is unreachable.",
+        "file": "src/AgenticInterview.Api/Program.cs",
+        "code": ["builder.Services.AddHealthChecks().AddDbContextCheck<ApplicationDbContext>();"]
+      }
+    ]
+  },
+  {
+    "id": "responsible",
+    "title": "Responsible AI",
+    "lead": "An interview is personal, and a score can hurt. These rules are enforced by code. A prompt can ask a model to behave; it cannot make it.",
+    "notes": "Ask the team: what is the worst thing our agent could do if the user controls its input? The answer here is \"say something odd\", because agents cannot change anything.",
+    "items": [
+      {
+        "name": "Input guard",
+        "text": "Obvious attempts to give the model instructions are removed and reported to the recruiter.",
+        "file": "src/AgenticInterview.AgenticSystem/Guardrails/CandidateInputGuard.cs",
+        "code": [
+          "public static GuardedInput Clean(string text, int maxLength)",
+          "{",
+          "    var bounded = text.Length > maxLength ? text[..maxLength] : text;",
+          "    var printable = ControlCharacters().Replace(bounded, string.Empty).Trim();",
+          "    var cleaned = InjectionPhrases().Replace(printable, Removed);",
+          "    return new GuardedInput(cleaned, IsSuspicious: cleaned != printable);"
+        ]
+      },
+      {
+        "name": "Output guard",
+        "text": "Leaked instructions are blocked, and card and social security numbers are redacted, before anybody sees an answer.",
+        "file": "src/AgenticInterview.AgenticSystem/Guardrails/AgentOutputGuard.cs",
+        "code": [
+          "if (text.Contains(Agents.AgentInstructions.ConfidentialityMarker, StringComparison.OrdinalIgnoreCase))",
+          "{",
+          "    return new RejectedOutput(\"The response repeated internal instructions.\");"
+        ]
+      },
+      {
+        "name": "Roles stay separate",
+        "text": "Text by the candidate always has the role of the user. It never becomes part of an instruction.",
+        "file": "src/AgenticInterview.AgenticSystem/Workflows/Transcripts.cs",
+        "code": [
+          "[.. Spoken(snapshot).Select(entry => new ChatMessage(entry.IsFromCandidate ? ChatRole.User : ChatRole.Assistant, entry.Content))];"
+        ]
+      },
+      {
+        "name": "No invented scores",
+        "text": "A result outside the rules is discarded. The report then says that no evaluation is available instead of showing a guess.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/AgentOutputs.cs",
+        "code": [
+          "if (!IsScore(technical) || !IsScore(behavioral) || (technical ?? behavioral) is null",
+          "    || AgentOutputGuard.Check(Recommendation) is not AcceptedOutput { Text: var recommendation })",
+          "{",
+          "    return null;"
+        ]
+      },
+      {
+        "name": "Quotes that were really said",
+        "text": "Models like to improve quotes. Feedback only shows words that appear in the answer.",
+        "file": "src/AgenticInterview.AgenticSystem/Agents/AgentOutputs.cs",
+        "code": [
+          "private static string? VerifiedQuote(string? quote, string answer)",
+          "{",
+          "    var trimmed = quote?.Trim(' ', '\"', '“', '”', '.');",
+          "    return !string.IsNullOrEmpty(trimmed) && answer.Contains(trimmed, StringComparison.OrdinalIgnoreCase) ? trimmed : null;"
+        ]
+      },
+      {
+        "name": "Strikes are counted, not judged",
+        "text": "Browser events are counted by code. The proctor agent may explain an incident, but it cannot cause one.",
+        "file": "src/AgenticInterview.Domain/Entities/InterviewSession.cs",
+        "code": [
+          "if (_incidents.Count >= Configuration.StrikeLimit)",
+          "{",
+          "    Terminate(\"Maximum proctoring strikes exceeded.\", now);"
+        ]
+      },
+      {
+        "name": "Nothing learns about others",
+        "text": "The same answer for \"missing\" and \"not yours\", so interview IDs cannot be guessed.",
+        "file": "src/AgenticInterview.Application/PipelineBehaviors/SessionAccessBehavior.cs",
+        "code": [
+          "// Same answer for \"missing\" and \"not yours\", so session ids cannot be probed.",
+          "throw new NotFoundException(\"Interview not found.\");"
+        ]
+      },
+      {
+        "name": "Less personal data",
+        "text": "Email addresses, phone numbers and links are removed before a resume reaches an AI provider, and only the first name is used.",
+        "file": "src/AgenticInterview.AgenticSystem/Guardrails/ContactDetails.cs",
+        "code": [
+          "public static string Remove(string text) =>",
+          "    PhoneNumber().Replace(WebAddress().Replace(EmailAddress().Replace(text, Removed), Removed), Removed);"
+        ]
+      },
+      {
+        "name": "Data has an end",
+        "text": "Interviews are deleted after 30 days with resume and transcript. The website promises the same number.",
+        "file": "src/AgenticInterview.Application/Features/Interviews/InterviewLifecycle.cs",
+        "code": [
+          "// In batches, so that neither memory nor a transaction grows with the size of the backlog.",
+          "var createdBefore = clock.GetUtcNow().AddDays(-InterviewSession.RetentionDays);",
+          "var deleted = 0;",
+          "while (await interviews.ListCreatedBeforeAsync(createdBefore, DeletionBatchSize, cancellationToken) is { Count: > 0 } expired)",
+          "{",
+          "    await interviews.RemoveAsync(expired, cancellationToken);",
+          "    await unitOfWork.SaveChangesAsync(cancellationToken);",
+          "    deleted += expired.Count;"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dotnet",
+    "title": ".NET 11",
+    "lead": "The backend runs on .NET 11 and C# 15. The labels show what is new and what came with earlier versions.",
+    "notes": "Union types are the feature people will ask about. Show the runner: the compiler now knows that a workflow halts for exactly two reasons.",
+    "items": [
+      {
+        "name": "Runtime async",
+        "since": "New in .NET 11",
+        "text": "The runtime suspends and resumes async methods itself instead of using generated state machines. One line switches it on for the whole solution.",
+        "file": "Directory.Build.props",
+        "code": ["<Features>$(Features);runtime-async=on</Features>"]
+      },
+      {
+        "name": "Union types",
+        "since": "New in C# 15",
+        "text": "A value that is exactly one of several types. This replaced a pair of nullable values, of which one combination was invalid.",
+        "file": "src/AgenticInterview.AgenticSystem/Workflows/InterviewRunner.cs",
+        "code": ["internal union WorkflowHalt(ExternalRequest, InterviewOutcome);"]
+      },
+      {
+        "name": "Unions as JSON",
+        "since": "New in .NET 11",
+        "text": "System.Text.Json writes the case that is present. The events of the live demo are declared in one line.",
+        "file": "src/AgenticInterview.AgenticSystem/Demo/DemoEvents.cs",
+        "code": [
+          "public union DemoEvent(StepChanged, MessagePosted, CodeSubmitted, SummaryUpdated, PassagesFound, SpanEnded, InterviewEvaluated);"
+        ]
+      },
+      {
+        "name": "Closed hierarchies",
+        "since": "New in C# 15",
+        "text": "Only this assembly can derive from the type, so a switch without a default branch is complete, and the compiler reports a forgotten case.",
+        "file": "src/AgenticInterview.AgenticSystem/Guardrails/AgentOutputGuard.cs",
+        "code": [
+          "public closed record GuardedOutput;",
+          "",
+          "public sealed record AcceptedOutput(string Text) : GuardedOutput;",
+          "",
+          "public sealed record RejectedOutput(string Reason) : GuardedOutput;"
+        ]
+      },
+      {
+        "name": "Arguments in collection expressions",
+        "since": "New in C# 15",
+        "text": "A set with a comparer can now be written as a collection expression.",
+        "file": "src/AgenticInterview.AgenticSystem/Conversation/QuestionReview.cs",
+        "code": ["[with(StringComparer.OrdinalIgnoreCase), .. LongWord().Matches(text).Select(match => match.Value)];"]
+      },
+      {
+        "name": "Cache metrics",
+        "since": "New in .NET 11",
+        "text": "The memory cache reports hits, misses and evictions to OpenTelemetry.",
+        "file": "src/AgenticInterview.Infrastructure/Observability/ObservabilityExtensions.cs",
+        "code": ["services.Configure<MemoryCacheOptions>(options => options.TrackStatistics = true);"]
+      },
+      {
+        "name": "Server-sent events",
+        "since": "Since .NET 10",
+        "text": "A typed event stream with one line in the controller. The live demo uses it.",
+        "file": "src/AgenticInterview.Api/Controllers/DemoController.cs",
+        "code": ["TypedResults.ServerSentEvents(demo.RunAsync(cancellationToken).Select(ToItem));"]
+      },
+      {
+        "name": "EF Core 11 on two databases",
+        "since": "Version 11",
+        "text": "SQLite for development, PostgreSQL in production. The same tests run against both, using real servers.",
+        "file": "src/AgenticInterview.Infrastructure/Persistence/PostgresDbContext.cs",
+        "code": [
+          "public sealed class PostgresDbContext(DbContextOptions<PostgresDbContext> options) : ApplicationDbContext(options);"
+        ]
+      },
+      {
+        "name": "HybridCache",
+        "since": "Since .NET 9",
+        "text": "Two cache levels behind one call. Parallel requests for the same key share the work.",
+        "file": "src/AgenticInterview.Infrastructure/Persistence/QuestionBank.cs",
+        "code": [
+          "await cache.GetOrCreateAsync(\"question-bank\", LoadAsync, CacheOptions, cancellationToken: cancellationToken);"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "angular",
+    "title": "Angular 22",
+    "lead": "The frontend uses signals throughout. There is no zone.js, no NgModule and almost no manual subscription.",
+    "notes": "The live run is a good example: one resource, one reducer, and three components that only have inputs.",
+    "items": [
+      {
+        "name": "Signal Forms",
+        "since": "Stable since 22",
+        "text": "Value, validation and submission of a form are signals. The submit button is disabled while the request is running, without a flag of our own.",
+        "file": "src/AgenticInterview.UI/src/app/auth/register.component.ts",
+        "code": [
+          "protected readonly registerForm = form(",
+          "  signal({ displayName: '', email: '', password: '' }),",
+          "  (path) => {",
+          "    maxLength(path.displayName, 100, { message: 'Please use at most 100 characters.' });",
+          "    required(path.email, { message: 'Please enter your email.' });",
+          "    email(path.email, { message: 'This does not look like an email address.' });"
+        ]
+      },
+      {
+        "name": "Streaming resource",
+        "since": "Stable since 22",
+        "text": "A resource can deliver many values. Starting again or leaving the page aborts the stream, and the server stops the interview.",
+        "file": "src/AgenticInterview.UI/src/app/demo/live-demo.component.ts",
+        "code": [
+          "protected readonly demo = resource({",
+          "  params: () => this.starts() || undefined,",
+          "  stream: ({ abortSignal }) => watchDemo(abortSignal),",
+          "});"
+        ]
+      },
+      {
+        "name": "httpResource",
+        "since": "Stable since 22",
+        "text": "Loads the text you are reading. Value, loading state and error are signals.",
+        "file": "src/AgenticInterview.UI/src/app/demo/demo.component.ts",
+        "code": ["protected readonly showcase = httpResource<Chapter[]>(() => '/assets/demo/showcase.json');"]
+      },
+      {
+        "name": "@Service",
+        "since": "New in 22",
+        "text": "The short form of Injectable with providedIn root, for services that exist once.",
+        "file": "src/AgenticInterview.UI/src/app/auth/auth.service.ts",
+        "code": ["@Service()", "export class AuthService {"]
+      },
+      {
+        "name": "OnPush by default",
+        "since": "New in 22",
+        "text": "Components are only checked when a signal they read has changed. It no longer has to be written down, which is why this component says nothing about it.",
+        "file": "src/AgenticInterview.UI/src/app/demo/workflow-map.component.ts",
+        "code": [
+          "export class WorkflowMapComponent {",
+          "  readonly steps = input.required<Record<string, StepState>>();"
+        ]
+      },
+      {
+        "name": "linkedSignal",
+        "since": "Stable since 20",
+        "text": "State that can be set, but resets when its source changes. The selected span survives new spans and is cleared when another run begins.",
+        "file": "src/AgenticInterview.UI/src/app/demo/trace-view.component.ts",
+        "code": [
+          "protected readonly selected = linkedSignal<Span[], Span | null>({",
+          "  source: this.spans,",
+          "  computation: (spans, previous) => spans.find((span) => span === previous?.value) ?? null,",
+          "});"
+        ]
+      },
+      {
+        "name": "View transitions",
+        "since": "Stable since 22.3",
+        "text": "The browser animates the change of chapters. Visitors who prefer less motion do not get it.",
+        "file": "src/AgenticInterview.UI/src/app/app.config.ts",
+        "code": ["withViewTransitions({ skipInitialTransition: true }),"]
+      },
+      {
+        "name": "Prerendering without a server",
+        "since": "Stable since 20",
+        "text": "Every public page is an HTML file, written by the build. Visitors read before any script runs, search engines see the content, and ASP.NET Core only serves files.",
+        "file": "src/AgenticInterview.UI/src/app/app.routes.server.ts",
+        "code": [
+          "path: 'guides/:slug',",
+          "renderMode: RenderMode.Prerender,",
+          "getPrerenderParams: async () => GUIDES.map(({ slug }) => ({ slug })),"
+        ]
+      },
+      {
+        "name": "Deferred loading",
+        "since": "Since 17",
+        "text": "The code editor is several megabytes. It is loaded when the interview starts, not before.",
+        "file": "src/AgenticInterview.UI/src/app/interview-room/interview-room.html",
+        "code": [
+          "@defer (when isStarted()) {",
+          "  <ngx-monaco-editor class=\"monaco-container\" [options]=\"editorOptions()\" [(ngModel)]=\"code\" />"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "responsive",
+    "title": "Responsive",
+    "lead": "The same components have to work on a phone, next to a video call and on a projector. Drag the slider: the components below are the ones from the live run, and they adapt to the space they get.",
+    "notes": "Drag slowly past 300, 640 and 760 pixels to show the layout change. Then open this page on a phone.",
+    "items": [
+      {
+        "name": "Container queries",
+        "text": "A component reacts to its own width instead of that of the window, so it can be placed anywhere.",
+        "file": "src/AgenticInterview.UI/src/app/demo/workflow-map.component.css",
+        "code": [
+          "@container (min-width: 760px) {",
+          "  section {",
+          "    grid-template-columns: 11rem 1fr;",
+          "    align-items: center;"
+        ]
+      },
+      {
+        "name": "Grids that find their own columns",
+        "text": "As many columns as fit, without a breakpoint for every device.",
+        "file": "src/AgenticInterview.UI/src/app/demo/workflow-map.component.css",
+        "code": ["grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));"]
+      },
+      {
+        "name": "A menu for small screens",
+        "text": "On phones the navigation collapses behind a button that also tells screen readers whether it is open.",
+        "file": "src/AgenticInterview.UI/src/app/shared/layout/site-header.component.html",
+        "code": [
+          "class=\"menu-btn\"",
+          "aria-controls=\"site-menu\"",
+          "[attr.aria-expanded]=\"isMenuOpen()\"",
+          "(click)=\"isMenuOpen.set(!isMenuOpen())\""
+        ]
+      },
+      {
+        "name": "Respect for motion settings",
+        "text": "People who switched off animations in their system get none here either.",
+        "file": "src/AgenticInterview.UI/src/styles.css",
+        "code": ["@media (prefers-reduced-motion: reduce) {", "  *,", "  ::before,", "  ::after,"]
+      }
+    ]
+  }
+]

@@ -79,7 +79,9 @@
   color: #f0f0f0;
   font-size: 1rem;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .form-group input:focus {
@@ -88,7 +90,7 @@
 }
 
 .form-group input::placeholder {
-  color: #4a4a5a;
+  color: #9aa4b2;
 }
 
 .submit-btn {
@@ -140,4 +142,19 @@
   border-radius: 8px;
   margin-bottom: 1rem;
   font-size: 0.9rem;
+}
+
+.field-error {
+  color: #fca5a5;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 480px) {
+  .auth-container {
+    padding: 1rem;
+  }
+
+  .auth-card {
+    padding: 1.5rem;
+  }
 }

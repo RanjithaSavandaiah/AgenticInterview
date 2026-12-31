@@ -1,458 +1,168 @@
-import { Component, OnInit, OnDestroy, HostListener, inject, effect, computed, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { MonacoEditorModule } from 'ngx-monaco-editor-v2';
-import { InterviewStore } from '../state/interview.store';
+import { RouterLink } from '@angular/router';
+import { MonacoEditorModule, NGX_MONACO_EDITOR_CONFIG } from 'ngx-monaco-editor-v2';
+import { InterviewApi } from '../interview/interview-api.service';
+import { HelpRequest, INTERVIEWERS } from '../interview/interview.models';
+import { InterviewStore } from '../interview/interview.store';
 import { IconComponent } from '../shared/icon/icon.component';
-
-declare var window: any;
+import { CameraService } from './camera.service';
+import { EDITOR_LANGUAGES, EditorLanguage } from './editor-languages';
+import { ProctoringService } from './proctoring.service';
+import { SpeechService } from './speech.service';
 
 @Component({
   selector: 'app-interview-room',
-  standalone: true,
-  imports: [CommonModule, FormsModule, MonacoEditorModule, IconComponent],
+  imports: [FormsModule, RouterLink, MonacoEditorModule, IconComponent],
+  providers: [
+    InterviewStore,
+    SpeechService,
+    CameraService,
+    ProctoringService,
+    { provide: NGX_MONACO_EDITOR_CONFIG, useValue: {} },
+  ],
   templateUrl: './interview-room.html',
-  styleUrls: ['./interview-room.css']
+  styleUrl: './interview-room.css',
 })
-export class InterviewRoom implements OnInit, OnDestroy, AfterViewInit {
-  editorOptions = {theme: 'vs-dark', language: 'csharp'};
-  code: string = 'using System;\n\npublic class Solution {\n    public string ReverseString(string s) {\n        // Your code here\n        return s;\n    }\n}';
-  
-  isRecording = false;
-  textInput = '';
-  private route = inject(ActivatedRoute);
-  
-  sessionId = this.route.snapshot.paramMap.get('sessionId') || crypto.randomUUID();
-  hubUrl = '/interviewhub';
+export class InterviewRoom {
+  private readonly proctoring = inject(ProctoringService);
+  private readonly api = inject(InterviewApi);
 
-  private recognition: any;
-  public store = inject(InterviewStore);
+  readonly sessionId = input.required<string>();
 
-  // Only display conversation messages meant for the candidate
-  candidateFacingMessages = computed(() => {
-    const internalAgents = ['WebSearchAgent', 'Web Searcher', 'HR Observer', 'Evaluator', 'EvaluationAgent', 'Code Execution'];
-    return this.store.messages().filter(m => 
-      !internalAgents.includes(m.sourceAgent) && 
-      !m.content.startsWith('[Fact-Check]') &&
-      !m.content.startsWith('[HR Notes]') &&
-      !m.content.startsWith('[EVALUATION]')
-    );
+  protected readonly store = inject(InterviewStore);
+  protected readonly speech = inject(SpeechService);
+  protected readonly camera = inject(CameraService);
+
+  protected readonly languages = Object.keys(EDITOR_LANGUAGES) as EditorLanguage[];
+  protected readonly language = signal<EditorLanguage>('C#');
+  protected readonly editorOptions = computed(() => ({
+    theme: 'vs-dark',
+    language: EDITOR_LANGUAGES[this.language()].id,
+    automaticLayout: true,
+  }));
+
+  /** Switching the language replaces the starter code, but never something the candidate has written. */
+  protected readonly code = linkedSignal<EditorLanguage, string>({
+    source: this.language,
+    computation: (language, previous) =>
+      previous && previous.value !== EDITOR_LANGUAGES[previous.source].starter
+        ? previous.value
+        : EDITOR_LANGUAGES[language].starter,
+  });
+  protected readonly text = signal('');
+  protected readonly isStarted = signal(false);
+  protected readonly permissionDenied = signal(false);
+
+  protected readonly isPractice = computed(() => this.store.interview()?.configuration.mode === 'Practice');
+  /** Practice also works without a camera, for example on a train. */
+  protected readonly isReady = computed(() => this.isPractice() || this.camera.isActive());
+
+  protected readonly reportUrl = computed(() => this.api.reportUrl(this.sessionId()));
+  protected readonly voiceStatus = computed(() => {
+    if (this.speech.isSpeaking()) {
+      return 'The interviewer is speaking...';
+    }
+    return this.speech.isListening() ? 'Listening. Speak your answer...' : 'Microphone off. Type your answer below.';
   });
 
-  private previousMessageCount = 0;
-
-  @ViewChild('candidateVideo') candidateVideo!: ElementRef<HTMLVideoElement>;
-  isCameraActive = false;
-  isInterviewReady = false;
-  mediaStream: MediaStream | null = null;
-
-  private lastMalpracticeReport = 0;
-  private readonly MALPRACTICE_COOLDOWN_MS = 5000;
-  private speechDebounceTimer: any = null;
-  private accumulatedTranscript = '';
-  private readonly SPEECH_SILENCE_DELAY_MS = 4500;
-  private cachedFemaleVoice: SpeechSynthesisVoice | null = null;
-  private boundVisibilityHandler = this.handleVisibilityChange.bind(this);
-  private boundVoicesChangedHandler = () => this.resolveFemaleVoice();
+  private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('candidateVideo');
+  private readonly latestQuestion = computed(() =>
+    this.store.messages().findLast((message) => message.speaker in INTERVIEWERS),
+  );
 
   constructor() {
-    // Sync local code with store on init
-    this.store.setCandidateCode(this.code);
-
-    // Watch for new AI messages and speak them using TTS
+    // An interview that is already over opens directly with its result.
     effect(() => {
-      const messages = this.store.messages();
-      const status = this.store.status();
-
-      // If interview is terminated or completed, cancel speech immediately
-      if (status === 'Terminated' || status === 'Completed') {
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-          window.speechSynthesis?.cancel?.();
-        }
-        this.store.setAgentSpeaking(false);
-        return;
-      }
-
-      if (messages.length > this.previousMessageCount) {
-        const newMessage = messages[messages.length - 1];
-        
-        // Only speak direct questions from Interviewer agents (do NOT speak internal fact-checks or HR notes)
-        const interviewerAgents = ['Technical Interviewer', 'Behavioral Interviewer', 'TechnicalInterviewer', 'BehavioralInterviewer', 'Moderator', 'Interviewer'];
-        const isInterviewer = interviewerAgents.includes(newMessage.sourceAgent);
-        const isInternalNote = newMessage.content.startsWith('[Fact-Check]') || newMessage.content.startsWith('[HR Notes]') || newMessage.content.startsWith('[EVALUATION]');
-
-        if (isInterviewer && !isInternalNote) {
-          this.speakMessage(newMessage.content);
-        }
-      }
-      this.previousMessageCount = messages.length;
+      const sessionId = this.sessionId();
+      untracked(() => this.store.load(sessionId).catch(() => undefined));
     });
 
-    // React immediately when session becomes Terminated or Completed
     effect(() => {
-      const status = this.store.status();
-      if (status === 'Terminated' || status === 'Completed') {
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-          window.speechSynthesis?.cancel?.();
-        }
-        this.store.setAgentSpeaking(false);
-        this.isRecording = false;
-        if (this.speechDebounceTimer) {
-          clearTimeout(this.speechDebounceTimer);
-          this.speechDebounceTimer = null;
-        }
-        this.accumulatedTranscript = '';
-        if (this.recognition) {
-          try { this.recognition.stop(); } catch(e) {}
-        }
-        if (this.mediaStream) {
-          this.mediaStream.getTracks().forEach(track => track.stop());
-        }
-        if (this.faceDetectionInterval) {
-          clearInterval(this.faceDetectionInterval);
-        }
+      this.video().nativeElement.srcObject = this.camera.stream();
+    });
+
+    effect(() => {
+      const question = this.latestQuestion();
+      if (question && this.isStarted() && !this.store.hasEnded()) {
+        untracked(() => this.repeatQuestion());
       }
     });
 
-    // Sync microphone listening state with agent speaking state
     effect(() => {
-      const agentIsSpeaking = this.store.isAgentSpeaking();
-      if (this.recognition) {
-        if (agentIsSpeaking) {
-          // Pause candidate mic while agent talks
-          this.isRecording = false;
-          if (this.speechDebounceTimer) {
-            clearTimeout(this.speechDebounceTimer);
-            this.speechDebounceTimer = null;
-          }
-          this.accumulatedTranscript = '';
-          try { this.recognition.stop(); } catch(e) {}
-        } else {
-          // Resume candidate mic when agent finishes
-          if (this.store.status() !== 'Terminated' && this.store.status() !== 'Completed') {
-            this.isRecording = true;
-            try { this.recognition.start(); } catch(e) {}
-          }
-        }
+      if (this.store.hasEnded()) {
+        untracked(() => this.release());
       }
+    });
+
+    inject(DestroyRef).onDestroy(() => {
+      this.release();
+      void this.store.leave();
     });
   }
 
-  ngOnInit() {
-    document.addEventListener('visibilitychange', this.boundVisibilityHandler);
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      this.resolveFemaleVoice();
-      window.speechSynthesis.onvoiceschanged = this.boundVoicesChangedHandler;
-    }
+  protected async allowAccess(): Promise<void> {
+    this.permissionDenied.set(!(await this.camera.start()));
   }
 
-  ngAfterViewInit() {
-    // Wait for user to grant permissions
-  }
-
-  async requestPermissions() {
-    try {
-      this.mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      this.isCameraActive = true;
-      
-      if (this.candidateVideo?.nativeElement) {
-        this.candidateVideo.nativeElement.srcObject = this.mediaStream;
-        this.candidateVideo.nativeElement.muted = true;
-        this.candidateVideo.nativeElement.volume = 0;
-      }
-    } catch (err) {
-      console.error('Failed to get media devices', err);
-      alert('Camera and microphone access is required to take this interview.');
-    }
-  }
-
-  private faceDetectionInterval: any = null;
-  private lastFaceReport = 0;
-
-  async startLiveInterview() {
-    this.isInterviewReady = true;
-    this.setupSpeechRecognition();
-    
-    // Explicitly start the microphone as soon as the interview starts, 
-    // unless the agent immediately begins speaking.
-    if (!this.store.isAgentSpeaking() && this.recognition) {
-      this.isRecording = true;
-      try { this.recognition.start(); } catch(e) {}
-    }
-
-    await this.store.startSession('/hrhub', this.sessionId);
-    this.store.fetchSessionStatus(this.sessionId);
-    this.store.fetchMessages(this.sessionId);
-
-    // Start face detection if the FaceDetector API is available
-    this.startFaceDetection();
-  }
-
-  ngOnDestroy() {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis?.cancel?.();
-      if (window.speechSynthesis.onvoiceschanged === this.boundVoicesChangedHandler) {
-        window.speechSynthesis.onvoiceschanged = null;
-      }
-    }
-    if (this.speechDebounceTimer) {
-      clearTimeout(this.speechDebounceTimer);
-      this.speechDebounceTimer = null;
-    }
-    this.accumulatedTranscript = '';
-    if (this.recognition) {
-      this.recognition.stop();
-    }
-    if (this.mediaStream) {
-      this.mediaStream.getTracks().forEach(track => track.stop());
-    }
-    if (this.faceDetectionInterval) {
-      clearInterval(this.faceDetectionInterval);
-    }
-    document.removeEventListener('visibilitychange', this.boundVisibilityHandler);
-  }
-
-  private async startFaceDetection() {
-    // Check if the FaceDetector API is available (Chromium-based browsers only)
-    if (!('FaceDetector' in window)) {
-      console.warn('FaceDetector API not available. Face detection will be skipped.');
+  protected async start(): Promise<void> {
+    this.isStarted.set(true);
+    await this.store.enter(this.sessionId());
+    if (!this.store.isConnected()) {
+      this.isStarted.set(false);
       return;
     }
 
-    try {
-      const detector = new (window as any).FaceDetector({ fastMode: true, maxDetectedFaces: 5 });
-      
-      this.faceDetectionInterval = setInterval(async () => {
-        if (!this.candidateVideo?.nativeElement || !this.isCameraActive) return;
-        
-        const video = this.candidateVideo.nativeElement;
-        if (video.readyState < 2) return; // Video not ready yet
-
-        try {
-          const faces = await detector.detect(video);
-          
-          if (faces.length > 1) {
-            const now = Date.now();
-            // Debounce: only report once every 10 seconds
-            if (now - this.lastFaceReport > 10000) {
-              this.lastFaceReport = now;
-              console.warn(`Multiple faces detected: ${faces.length}`);
-              this.reportMalpractice('MULTIPLE_FACES');
-            }
-          }
-        } catch (err) {
-          // Ignore intermittent detection frame failure
-        }
-      }, 3000); // Check every 3 seconds
-    } catch (err) {
-      console.warn('Failed to initialize FaceDetector:', err);
-    }
-  }
-
-  setupSpeechRecognition() {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    
-    if (SpeechRecognition) {
-      this.recognition = new SpeechRecognition();
-      this.recognition.continuous = true;
-      this.recognition.interimResults = true;
-      this.recognition.lang = 'en-US';
-
-      this.recognition.onresult = (event: any) => {
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            const chunk = transcript.trim();
-            if (chunk) {
-              this.accumulatedTranscript = this.accumulatedTranscript 
-                ? `${this.accumulatedTranscript} ${chunk}`
-                : chunk;
-
-              // Reset silence debounce timer: wait for candidate to finish speaking
-              if (this.speechDebounceTimer) {
-                clearTimeout(this.speechDebounceTimer);
-              }
-              this.speechDebounceTimer = setTimeout(() => {
-                this.flushTranscript();
-              }, this.SPEECH_SILENCE_DELAY_MS);
-            }
-          }
-        }
-      };
-
-      this.recognition.onerror = (event: any) => {
-        console.error("Speech recognition error", event.error);
-        if (event.error === 'not-allowed') {
-          this.isRecording = false;
-        }
-      };
-
-      this.recognition.onend = () => {
-        // Automatically restart if we aren't paused by the agent speaking and not terminated
-        if (!this.store.isAgentSpeaking() && this.isInterviewReady && this.isRecording !== false && this.store.status() !== 'Terminated') {
-          try { this.recognition.start(); } catch(e) {}
-        }
-      };
-    } else {
-      console.warn("Speech recognition not supported in this browser.");
-    }
-  }
-
-  private flushTranscript() {
-    if (this.speechDebounceTimer) {
-      clearTimeout(this.speechDebounceTimer);
-      this.speechDebounceTimer = null;
-    }
-    const fullText = this.accumulatedTranscript.trim();
-    
-    // Ignore pure short filler utterances (e.g. 'okay', 'um', 'uh', 'yeah') so candidate isn't cut off
-    const normalized = fullText.toLowerCase().replace(/[^a-z\s]/g, '').trim();
-    const fillerPhrases = new Set(['ok', 'okay', 'okay okay', 'yes', 'yeah', 'um', 'uh', 'hmm', 'sure', 'alright', 'wait', 'wait wait', 'so', 'like']);
-    
-    if (fillerPhrases.has(normalized)) {
-      // Keep accumulated text and wait for the candidate to continue speaking their answer
+    this.speech.listen((answer, seconds) => void this.store.answer(answer, seconds));
+    if (this.isPractice()) {
       return;
     }
 
-    this.accumulatedTranscript = '';
-    
-    if (fullText && this.store.status() !== 'Terminated' && this.store.status() !== 'Completed') {
-      this.sendTextTranscript(fullText);
+    this.proctoring.start((type) => void this.store.reportViolation(type));
+    this.camera.watchForMultipleFaces(this.video().nativeElement, () => this.proctoring.notify('MultipleFaces'));
+  }
+
+  protected readonly currentInterviewer = computed(() => this.nameOf(this.latestQuestion()?.speaker ?? 'Moderator'));
+
+  protected nameOf(speaker: string): string {
+    return INTERVIEWERS[speaker]?.firstName ?? speaker;
+  }
+
+  protected repeatQuestion(): void {
+    const question = this.latestQuestion()!;
+    this.speech.speak(question.content, INTERVIEWERS[question.speaker].voice);
+  }
+
+  protected askForHelp(request: HelpRequest): void {
+    void this.store.askForHelp(request);
+  }
+
+  protected async sendText(): Promise<void> {
+    const answer = this.text().trim();
+    if (answer && (await this.store.answer(answer))) {
+      this.text.set('');
     }
   }
 
-  public forceFlushTranscript() {
-    if (this.speechDebounceTimer) {
-      clearTimeout(this.speechDebounceTimer);
-      this.speechDebounceTimer = null;
-    }
-    const fullText = this.accumulatedTranscript.trim();
-    this.accumulatedTranscript = '';
-    if (fullText && this.store.status() !== 'Terminated' && this.store.status() !== 'Completed') {
-      this.sendTextTranscript(fullText);
-    }
+  protected submitCode(): void {
+    void this.store.submitCode(this.code());
   }
 
-  private sendTextTranscript(text: string) {
-    if (text.trim() && this.store.status() !== 'Terminated') {
-      this.store.submitAnswer(this.sessionId, text.trim());
-    }
-  }
-
-  private resolveFemaleVoice(): SpeechSynthesisVoice | null {
-    if (this.cachedFemaleVoice) return this.cachedFemaleVoice;
-
-    const voices = window.speechSynthesis?.getVoices?.() || [];
-    if (voices.length === 0) return null;
-
-    // Prioritize natural English FEMALE voices
-    const preferredFemale = voices.find((v: any) =>
-      v.lang?.startsWith('en') && (
-        /female|zira|jenny|aria|samantha|victoria|karen|susan|fiona|cora|olivia/i.test(v.name) ||
-        (/google/i.test(v.name) && !/male/i.test(v.name) && (/us english/i.test(v.name) || /uk english female/i.test(v.name)))
-      )
-    ) || voices.find((v: any) =>
-      v.lang?.startsWith('en') && /google/i.test(v.name) && !/male|david|mark|george/i.test(v.name)
-    ) || voices.find((v: any) =>
-      v.lang?.startsWith('en') && !/male|david|mark|george|richard|james/i.test(v.name)
-    ) || voices.find((v: any) =>
-      v.lang?.startsWith('en')
-    ) || voices[0] || null;
-
-    if (preferredFemale) {
-      this.cachedFemaleVoice = preferredFemale;
-    }
-    return preferredFemale;
-  }
-
-  speakMessage(text: string) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    if (this.store.status() === 'Terminated' || this.store.status() === 'Completed') {
-      window.speechSynthesis?.cancel?.();
-      return;
-    }
-
-    // Cancel previous speaking to avoid queue build-up
-    window.speechSynthesis?.cancel?.();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-
-    // Use consistent female voice
-    const voice = this.resolveFemaleVoice();
-    if (voice) utterance.voice = voice;
-
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-
-    utterance.onstart = () => {
-      if (this.store.status() === 'Terminated' || this.store.status() === 'Completed') {
-        window.speechSynthesis?.cancel?.();
-        this.store.setAgentSpeaking(false);
-        return;
-      }
-      this.store.setAgentSpeaking(true);
-    };
-
-    utterance.onend = () => {
-      this.store.setAgentSpeaking(false);
-    };
-
-    utterance.onerror = (e) => {
-      this.store.setAgentSpeaking(false);
-    };
-
-    window.speechSynthesis.speak(utterance);
-  }
-
-  sendText() {
-    if (this.textInput.trim()) {
-      this.store.submitAnswer(this.sessionId, this.textInput);
-      this.textInput = '';
-    }
-  }
-
-  evaluateCode() {
-    this.store.submitCode(this.sessionId, this.store.candidateCode());
-    console.log("Submitting code for evaluation");
-  }
-
-  // Proctoring & Malpractice Detection
-
-  handleVisibilityChange() {
-    if (document.visibilityState === 'hidden') {
-      this.reportMalpractice('TAB_SWITCH');
-    }
-  }
-
-  @HostListener('window:blur')
-  onWindowBlur() {
-    this.reportMalpractice('WINDOW_BLUR');
-  }
-
-  @HostListener('copy', ['$event'])
-  onCopy(event: ClipboardEvent) {
-    this.reportMalpractice('COPY_ATTEMPT');
-  }
-
-  @HostListener('paste', ['$event'])
-  onPaste(event: ClipboardEvent) {
-    this.reportMalpractice('PASTE_ATTEMPT');
-  }
-
-  private reportMalpractice(type: string) {
-    if (this.store.status() === 'Terminated' || this.store.status() === 'Completed') {
-      return;
-    }
-
-    const now = Date.now();
-    // Debounce to prevent multiple strikes firing within milliseconds
-    if (now - this.lastMalpracticeReport < this.MALPRACTICE_COOLDOWN_MS) {
-      return;
-    }
-
-    this.lastMalpracticeReport = now;
-    console.warn(`Malpractice detected: ${type}`);
-    this.store.reportMalpractice(this.sessionId, type);
+  private release(): void {
+    this.proctoring.stop();
+    this.speech.stop();
+    this.camera.stop();
   }
 }

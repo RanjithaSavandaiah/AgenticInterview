@@ -1,0 +1,158 @@
+:host {
+  display: block;
+}
+
+main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 7rem 1.25rem 3rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  line-height: 1.2;
+}
+
+.lead {
+  color: #cbd5e1;
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.breadcrumb {
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+a {
+  color: #a78bfa;
+}
+
+.tips {
+  margin: 2rem 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(19, 20, 31, 0.6);
+  line-height: 1.65;
+}
+
+.tips h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+.tips ol,
+.tips ul {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.topics li,
+.question {
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.topics h2,
+.question h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+.topics p,
+.question p {
+  margin: 0;
+  color: #cbd5e1;
+  line-height: 1.65;
+}
+
+.question {
+  margin-top: 1.25rem;
+  scroll-margin-top: 6rem;
+}
+
+.level {
+  color: #34d399;
+  font-size: 0.8rem;
+}
+
+summary {
+  margin-top: 0.9rem;
+  color: #a78bfa;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+details h3 {
+  font-size: 1rem;
+}
+
+details li {
+  margin-bottom: 0.4rem;
+  line-height: 1.55;
+}
+
+/* The answers are inserted as HTML, which emulated encapsulation does not reach. */
+.text ::ng-deep p {
+  margin: 0.9rem 0;
+  line-height: 1.7;
+}
+
+.text ::ng-deep pre {
+  padding: 0.9rem;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 0.85rem;
+}
+
+.text ::ng-deep table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.text ::ng-deep :is(th, td) {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.practice {
+  display: grid;
+  gap: 0.4rem;
+  margin: 2rem 0;
+  font-size: 1.05rem;
+}
+
+.practice span {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.2rem;
+  margin-top: 2rem;
+}
+
+.others h2 {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 1.1rem;
+}

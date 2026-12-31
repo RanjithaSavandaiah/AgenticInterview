@@ -13,3 +13,9 @@
 **/.dockerignore
 **/Dockerfile
 **/*.md
+**/data
+**/coverage
+**/test-results
+**/playwright-report
+**/appsettings.Development.json
+.dotnet

@@ -1,0 +1,44 @@
+<app-site-header />
+
+<main>
+  <h1>My interviews</h1>
+  <p class="actions"><a class="button" routerLink="/start">Start an interview</a></p>
+  <app-retention-notice />
+
+  @if (points().length > 1) {
+    <figure>
+      <figcaption>
+        Overall score, from {{ points()[0].score }} in the first to {{ points().at(-1)!.score }} in the latest interview
+      </figcaption>
+      <svg [attr.viewBox]="'-10 -10 ' + (chart.width + 20) + ' ' + (chart.height + 20)" aria-hidden="true">
+        <line x1="0" [attr.y1]="chart.height" [attr.x2]="chart.width" [attr.y2]="chart.height" />
+        <polyline [attr.points]="line()" />
+        @for (point of points(); track $index) {
+          <circle [attr.cx]="point.x" [attr.cy]="point.y" r="5" />
+        }
+      </svg>
+    </figure>
+  }
+
+  @if (history.error()) {
+    <p role="alert">Your interviews could not be loaded. Please try again later.</p>
+  }
+  <ul class="history">
+    @for (interview of interviews(); track interview.sessionId) {
+      <li>
+        <a [routerLink]="[interview.status === 'NotStarted' ? '/interview' : '/interviews', interview.sessionId]">
+          {{ interview.jobTitle }}
+        </a>
+        <span>{{ focusLabels[interview.focus] }}</span>
+        <span>{{ interview.createdAtUtc | date: 'medium' }}</span>
+        <strong>{{ interview.evaluation ? interview.evaluation.compositeScore + '/100' : 'No score' }}</strong>
+      </li>
+    } @empty {
+      @if (history.hasValue()) {
+        <li>You have not taken an interview yet. The first one shows you where you stand.</li>
+      }
+    }
+  </ul>
+</main>
+
+<app-site-footer />

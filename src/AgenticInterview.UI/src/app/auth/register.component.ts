@@ -1,49 +1,45 @@
 import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormField, FormRoot, email, form, maxLength, minLength, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from './auth.service';
+import { toErrorMessage } from '../shared/http-error';
 import { IconComponent } from '../shared/icon/icon.component';
+import { RetentionNoticeComponent } from '../shared/retention-notice/retention-notice.component';
+import { AuthService } from './auth.service';
+import { FieldErrorComponent } from './field-error.component';
 
 @Component({
   selector: 'app-register',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, IconComponent],
+  imports: [FormRoot, FormField, FieldErrorComponent, RetentionNoticeComponent, RouterLink, IconComponent],
   templateUrl: './register.component.html',
-  styleUrls: ['./register.component.css']
+  styleUrl: './auth.css',
 })
 export class RegisterComponent {
-  private auth = inject(AuthService);
-  private router = inject(Router);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
-  displayName = '';
-  email = '';
-  password = '';
-  error = signal<string | null>(null);
-  isLoading = signal(false);
+  protected readonly registerForm = form(
+    signal({ displayName: '', email: '', password: '' }),
+    (path) => {
+      maxLength(path.displayName, 100, { message: 'Please use at most 100 characters.' });
+      required(path.email, { message: 'Please enter your email.' });
+      email(path.email, { message: 'This does not look like an email address.' });
+      required(path.password, { message: 'Please choose a password.' });
+      minLength(path.password, 8, { message: 'Please use at least 8 characters.' });
+    },
+    { submission: { action: () => this.register() } },
+  );
 
-  async register() {
-    this.error.set(null);
-    this.isLoading.set(true);
+  private async register() {
+    const account = this.registerForm().value();
     try {
-      await this.auth.register(this.email, this.password, this.displayName || undefined);
-      this.router.navigate(['/start']);
-    } catch (err: any) {
-      const serverMessage =
-        err?.error?.detail ||
-        err?.error?.Detail ||
-        err?.error?.message ||
-        (typeof err?.error === 'string' ? err.error : null);
-
-      if (serverMessage) {
-        this.error.set(serverMessage);
-      } else if (err?.status === 409) {
-        this.error.set('An account with this email already exists. Please sign in instead.');
-      } else {
-        this.error.set('Registration failed. Please check your details and try again.');
-      }
-    } finally {
-      this.isLoading.set(false);
+      await this.auth.register(account.email, account.password, account.displayName);
+      await this.router.navigateByUrl('/start');
+      return null;
+    } catch (error) {
+      return {
+        kind: 'server',
+        message: toErrorMessage(error, 'Registration failed. Please check your details and try again.'),
+      };
     }
   }
 }

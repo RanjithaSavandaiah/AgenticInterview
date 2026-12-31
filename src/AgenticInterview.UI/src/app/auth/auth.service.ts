@@ -1,59 +1,59 @@
-import { Injectable, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { isPlatformBrowser } from '@angular/common';
+import { PLATFORM_ID, Service, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
-export interface UserInfo {
+export interface User {
   id: string;
   email: string;
   displayName: string;
+  role: 'Candidate' | 'Recruiter';
   tier: 'Free' | 'Pro';
   showAds: boolean;
-  remainingInterviewsToday: number;
+  /** `null` means unlimited. */
+  remainingInterviewsToday: number | null;
 }
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class AuthService {
-  private _user = signal<UserInfo | null>(null);
-  private _loading = signal(true);
+  private readonly http = inject(HttpClient);
+  private readonly currentUser = signal<User | null>(null);
 
-  /** The current authenticated user, or null if not logged in. */
-  user = this._user.asReadonly();
-  loading = this._loading.asReadonly();
-  isLoggedIn = computed(() => this._user() !== null);
-  isFreeUser = computed(() => this._user()?.tier === 'Free');
-  isProUser = computed(() => this._user()?.tier === 'Pro');
-  showAds = computed(() => this._user()?.showAds ?? true);
+  readonly user = this.currentUser.asReadonly();
+  readonly isLoggedIn = computed(() => this.currentUser() !== null);
+  readonly isRecruiter = computed(() => this.currentUser()?.role === 'Recruiter');
+  readonly isFreeUser = computed(() => this.currentUser()?.tier === 'Free');
+  readonly isProUser = computed(() => this.currentUser()?.tier === 'Pro');
+  readonly showAds = computed(() => this.currentUser()?.showAds ?? true);
 
-  constructor(private http: HttpClient) {
-    // Check if user is already logged in (cookie session)
-    this.checkSession();
-  }
+  /** Settles once it is known whether the visitor still has a session. Guards wait for it after a reload. */
+  readonly ready = isPlatformBrowser(inject(PLATFORM_ID)) ? this.refresh() : Promise.resolve();
 
-  async checkSession(): Promise<void> {
-    this._loading.set(true);
+  async refresh(): Promise<void> {
     try {
-      const user = await this.http.get<UserInfo>('/api/auth/me').toPromise();
-      this._user.set(user ?? null);
+      this.currentUser.set(await firstValueFrom(this.http.get<User | null>('/api/auth/me')));
     } catch {
-      this._user.set(null);
-    } finally {
-      this._loading.set(false);
+      this.currentUser.set(null);
     }
   }
 
-  async login(email: string, password: string): Promise<UserInfo> {
-    const user = await this.http.post<UserInfo>('/api/auth/login', { email, password }).toPromise();
-    this._user.set(user!);
-    return user!;
+  async login(email: string, password: string): Promise<void> {
+    this.currentUser.set(await firstValueFrom(this.http.post<User>('/api/auth/login', { email, password })));
   }
 
-  async register(email: string, password: string, displayName?: string): Promise<UserInfo> {
-    const user = await this.http.post<UserInfo>('/api/auth/register', { email, password, displayName }).toPromise();
-    this._user.set(user!);
-    return user!;
+  async register(email: string, password: string, displayName: string): Promise<void> {
+    this.currentUser.set(
+      await firstValueFrom(this.http.post<User>('/api/auth/register', { email, password, displayName })),
+    );
+  }
+
+  async deleteAccount(password: string): Promise<void> {
+    await firstValueFrom(this.http.post('/api/auth/delete-account', { password }));
+    this.currentUser.set(null);
   }
 
   async logout(): Promise<void> {
-    await this.http.post('/api/auth/logout', {}).toPromise();
-    this._user.set(null);
+    await firstValueFrom(this.http.post('/api/auth/logout', null));
+    this.currentUser.set(null);
   }
 }

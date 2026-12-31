@@ -1,21 +1,22 @@
-using System;
 using AgenticInterview.Domain.Common;
 using AgenticInterview.Domain.Enums;
 
 namespace AgenticInterview.Domain.Entities;
 
-public class ProctoringIncident : BaseEntity
+public sealed class ProctoringIncident : BaseEntity
 {
-    public ProctoringViolationType Type { get; private set; }
-    public string AgentReasoning { get; private set; }
-    public bool IsConsideredStrike { get; private set; }
-
-    private ProctoringIncident() { AgentReasoning = string.Empty; }
-
-    public ProctoringIncident(ProctoringViolationType type, string agentReasoning, bool isConsideredStrike)
+    internal ProctoringIncident(ProctoringViolationType type, DateTimeOffset occurredAtUtc)
     {
         Type = type;
-        AgentReasoning = agentReasoning;
-        IsConsideredStrike = isConsideredStrike;
+        OccurredAtUtc = occurredAtUtc;
     }
+
+    public ProctoringViolationType Type { get; private set; }
+
+    public DateTimeOffset OccurredAtUtc { get; private set; }
+
+    /// <summary>The proctoring agent's explanation, added after the strike has been recorded.</summary>
+    public string? Analysis { get; private set; }
+
+    internal void Explain(string analysis) => Analysis = analysis;
 }

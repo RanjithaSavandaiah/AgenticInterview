@@ -1,0 +1,46 @@
+<div class="toolbar">
+  <ul class="legend">
+    <li class="step">Workflow step</li>
+    <li class="agent">Agent</li>
+    <li class="model">Model call</li>
+    <li class="tool">Tool call</li>
+  </ul>
+  <label>
+    <input type="checkbox" [checked]="showInternal()" (change)="showInternal.set(!showInternal())" />
+    Show internal spans
+  </label>
+</div>
+
+<ol class="rows" aria-label="Spans">
+  @for (row of rows(); track row.span.id) {
+    <li>
+      <button
+        type="button"
+        [class]="row.kind"
+        [class.selected]="row.span === selected()"
+        [attr.aria-pressed]="row.span === selected()"
+        (click)="selected.set(row.span)"
+      >
+        <span class="label" [style.padding-left.rem]="row.depth * 0.75">{{ row.label }}</span>
+        <span class="track">
+          <span class="bar" [style.left.%]="row.left" [style.width.%]="row.width"></span>
+        </span>
+        <span class="duration">{{ row.span.duration }} ms</span>
+      </button>
+    </li>
+  } @empty {
+    <li class="empty">Spans appear here as soon as the first step has finished.</li>
+  }
+</ol>
+
+@if (selected(); as span) {
+  <section class="details" aria-label="Span details">
+    <h3>{{ span.name }}</h3>
+    <dl>
+      @for (tag of span.tags | keyvalue; track tag.key) {
+        <dt>{{ tag.key }}</dt>
+        <dd>{{ tag.value }}</dd>
+      }
+    </dl>
+  </section>
+}

@@ -1,0 +1,68 @@
+/* Reacts to the space the map is given, not to the size of the window. */
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+section {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+h3 {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+ol {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #cbd5e1;
+  font-size: 0.85rem;
+  text-align: center;
+  transition:
+    border-color 0.3s,
+    background-color 0.3s,
+    box-shadow 0.3s;
+}
+
+.human {
+  border-style: dashed;
+}
+
+li[data-state='done'] {
+  border-color: rgba(16, 185, 129, 0.5);
+}
+
+li[data-state='running'] {
+  border-color: #a78bfa;
+  background: rgba(109, 40, 217, 0.35);
+  color: #fff;
+  box-shadow: 0 0 18px rgba(109, 40, 217, 0.55);
+}
+
+@container (min-width: 300px) {
+  ol {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+}
+
+@container (min-width: 760px) {
+  section {
+    grid-template-columns: 11rem 1fr;
+    align-items: center;
+  }
+}

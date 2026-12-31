@@ -1,0 +1,83 @@
+:host {
+  display: block;
+}
+
+main {
+  max-width: 860px;
+  min-height: 80vh;
+  margin: 0 auto;
+  padding: 7rem 1.25rem 3rem;
+}
+
+a {
+  color: #a78bfa;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.2rem;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #6d28d9, #4f46e5);
+  color: #fff;
+  text-decoration: none;
+}
+
+figure {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+figcaption {
+  margin-bottom: 0.75rem;
+  color: var(--text-secondary);
+}
+
+svg {
+  width: 100%;
+}
+
+line {
+  stroke: var(--border);
+}
+
+polyline {
+  fill: none;
+  stroke: #a78bfa;
+  stroke-width: 3;
+}
+
+circle {
+  fill: #a78bfa;
+}
+
+.history {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1.4fr auto;
+  gap: 0.25rem 1rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.history li:only-child:not(:has(a)) {
+  display: block;
+}
+
+.history span {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 700px) {
+  .history li {
+    grid-template-columns: 1fr auto;
+  }
+}

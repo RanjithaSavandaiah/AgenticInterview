@@ -2,35 +2,57 @@
   <div class="auth-card glass">
     <div class="auth-header">
       <a routerLink="/" class="back-link">
-        <app-icon name="arrow-left" size="16"></app-icon>
+        <app-icon name="arrow-left" size="16" />
         <span>Back</span>
       </a>
       <h1>Create Your Account</h1>
       <p class="subtitle">Start practicing for your next interview for free.</p>
     </div>
 
-    <div class="error-message" *ngIf="error()">{{ error() }}</div>
+    @for (error of registerForm().errors(); track error) {
+      <div class="error-message" role="alert">{{ error.message }}</div>
+    }
 
-    <form (ngSubmit)="register()" class="auth-form">
+    <form [formRoot]="registerForm" class="auth-form">
       <div class="form-group">
         <label for="displayName">Display Name</label>
-        <input id="displayName" type="text" [(ngModel)]="displayName" name="displayName" placeholder="John Doe" autocomplete="name" />
+        <input
+          id="displayName"
+          type="text"
+          [formField]="registerForm.displayName"
+          placeholder="John Doe"
+          autocomplete="name"
+        />
+        <app-field-error [field]="registerForm.displayName" />
       </div>
       <div class="form-group">
         <label for="email">Email</label>
-        <input id="email" type="email" [(ngModel)]="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+        <input
+          id="email"
+          type="email"
+          [formField]="registerForm.email"
+          placeholder="you@example.com"
+          autocomplete="email"
+        />
+        <app-field-error [field]="registerForm.email" />
       </div>
       <div class="form-group">
         <label for="password">Password</label>
-        <input id="password" type="password" [(ngModel)]="password" name="password" placeholder="Min 6 characters" required minlength="6" autocomplete="new-password" />
+        <input
+          id="password"
+          type="password"
+          [formField]="registerForm.password"
+          placeholder="Min 8 characters"
+          autocomplete="new-password"
+        />
+        <app-field-error [field]="registerForm.password" />
       </div>
-      <button type="submit" class="submit-btn" [disabled]="isLoading()">
-        {{ isLoading() ? 'Creating account...' : 'Create Free Account' }}
+      <app-retention-notice />
+      <button type="submit" class="submit-btn" [disabled]="registerForm().submitting()">
+        {{ registerForm().submitting() ? 'Creating account...' : 'Create Free Account' }}
       </button>
     </form>
 
-    <p class="switch-text">
-      Already have an account? <a routerLink="/login">Sign in</a>
-    </p>
+    <p class="switch-text">Already have an account? <a routerLink="/login">Sign in</a></p>
   </div>
 </div>

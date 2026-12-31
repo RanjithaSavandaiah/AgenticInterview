@@ -1,0 +1,38 @@
+<div class="upload-box">
+  <h2>{{ heading() }}</h2>
+  <div class="source" role="group" [attr.aria-label]="heading()">
+    <button type="button" [attr.aria-pressed]="!isPasting()" (click)="switchTo(false)">Upload a file</button>
+    <button type="button" [attr.aria-pressed]="isPasting()" (click)="switchTo(true)">Paste text</button>
+  </div>
+
+  @if (isPasting()) {
+    @if (nameLabel(); as label) {
+      <label [for]="inputId() + 'Name'">{{ label }}</label>
+      <input
+        [id]="inputId() + 'Name'"
+        maxlength="100"
+        [value]="name()"
+        (input)="name.set($any($event.target).value); updatePasted()"
+      />
+    }
+    <label [for]="inputId() + 'Text'">Text</label>
+    <textarea
+      [id]="inputId() + 'Text'"
+      rows="7"
+      maxlength="50000"
+      [value]="text()"
+      (input)="text.set($any($event.target).value); updatePasted()"
+    ></textarea>
+  } @else {
+    <p>PDF, Word (.docx) or text file, up to 5 MB.</p>
+    <input type="file" [id]="inputId()" (change)="select($event)" accept=".pdf,.docx,.txt" class="file-input" />
+    <label [for]="inputId()" class="file-label">
+      <span class="upload-icon-wrapper"><app-icon name="file-text" size="18" /></span>
+      <span>{{ selectedName() ?? 'Select a file' }}</span>
+    </label>
+  }
+
+  @if (error(); as message) {
+    <p class="error-message" role="alert">{{ message }}</p>
+  }
+</div>

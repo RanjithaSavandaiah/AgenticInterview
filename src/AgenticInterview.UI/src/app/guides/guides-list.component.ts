@@ -1,40 +1,33 @@
-import { Component, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe } from '@angular/common';
+import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
+import { AdBannerComponent } from '../shared/ad-banner/ad-banner.component';
 import { IconComponent } from '../shared/icon/icon.component';
-import { GUIDES, GuideArticle } from './guides-data';
+import { SiteFooterComponent } from '../shared/layout/site-footer.component';
+import { SiteHeaderComponent } from '../shared/layout/site-header.component';
+import { GUIDES } from './guide-index';
+
+const ALL = 'All';
 
 @Component({
   selector: 'app-guides-list',
-  standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, IconComponent],
+  imports: [DatePipe, RouterLink, IconComponent, AdBannerComponent, SiteHeaderComponent, SiteFooterComponent],
   templateUrl: './guides-list.component.html',
-  styleUrls: ['./guides-list.component.css']
+  styleUrl: './guides-list.component.css',
 })
 export class GuidesListComponent {
-  allGuides: GuideArticle[] = GUIDES;
-  searchQuery = signal<string>('');
-  selectedCategory = signal<string>('All');
+  protected readonly categories = [ALL, ...new Set(GUIDES.map((guide) => guide.category))];
+  protected readonly searchQuery = signal('');
+  protected readonly selectedCategory = signal(ALL);
 
-  categories = ['All', 'Behavioral', 'System Design', 'Algorithms', 'AI Prep', '.NET & Backend', 'Frontend'];
-
-  filteredGuides = computed(() => {
+  protected readonly filteredGuides = computed(() => {
     const query = this.searchQuery().toLowerCase().trim();
-    const cat = this.selectedCategory();
+    const category = this.selectedCategory();
 
-    return this.allGuides.filter(guide => {
-      const matchesCat = cat === 'All' || guide.category === cat;
-      const matchesQuery =
-        !query ||
-        guide.title.toLowerCase().includes(query) ||
-        guide.summary.toLowerCase().includes(query) ||
-        guide.tags.some(t => t.toLowerCase().includes(query));
-      return matchesCat && matchesQuery;
-    });
+    return GUIDES.filter(
+      (guide) =>
+        (category === ALL || guide.category === category) &&
+        [guide.title, guide.summary, ...guide.tags].some((text) => text.toLowerCase().includes(query)),
+    );
   });
-
-  selectCategory(cat: string) {
-    this.selectedCategory.set(cat);
-  }
 }

@@ -1,0 +1,11 @@
+{
+  "platformOptions": {
+    "Coverlet": {
+      "include": "[AgenticInterview.*]*",
+      "exclude": "[*.Tests]*",
+      "excludeByFile": "**/Persistence/Migrations/**/*.cs",
+      "excludeByAttribute": "GeneratedCodeAttribute",
+      "format": "cobertura"
+    }
+  }
+}

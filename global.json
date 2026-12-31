@@ -1,0 +1,11 @@
+{
+  "sdk": {
+    "version": "11.0.101",
+    "rollForward": "latestFeature",
+    "paths": [".dotnet", "$host$"],
+    "errorMessage": "The .NET 11 SDK was not found. Install it, or run ./install-sdk.ps1 (Windows) or ./install-sdk.sh to put it into this folder."
+  },
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
+  }
+}

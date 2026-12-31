@@ -1,118 +1,58 @@
 <div class="pricing-page">
-  <nav class="nav glass">
-    <a routerLink="/" class="nav-logo">
-      <span class="logo-icon-wrapper">
-        <app-icon name="logo" size="22" class="brand-logo-icon"></app-icon>
-      </span>
-      <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
-    </a>
-    <div class="nav-links">
-      <a routerLink="/">Home</a>
-      <a routerLink="/guides">Guides</a>
-      <a routerLink="/about">About</a>
-      <a routerLink="/pricing">Pricing</a>
-      <a routerLink="/contact">Contact</a>
-      <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="nav-creator-badge" title="Created by Ranjitha Savandaiah">
-        <app-icon name="code" size="14"></app-icon>
-        <span>@RanjithaSavandaiah</span>
-      </a>
-      <ng-container *ngIf="!auth.isLoggedIn()">
-        <a routerLink="/login" class="nav-btn nav-btn-outline">Sign In</a>
-      </ng-container>
-      <ng-container *ngIf="auth.isLoggedIn()">
-        <a routerLink="/start" class="nav-btn nav-btn-primary">Start Interview</a>
-      </ng-container>
-    </div>
-  </nav>
+  <app-site-header />
 
   <main class="pricing-main">
-    <h1 class="page-title">Choose Your <span class="gradient-text">Plan</span></h1>
-    <p class="page-subtitle">Start free. Upgrade anytime for unlimited access.</p>
+    <h1 class="page-title">Free, and what that <span class="gradient-text">means</span></h1>
+    <p class="page-subtitle">Three mock interviews a day with all features.</p>
 
-    <div class="current-plan" *ngIf="auth.isLoggedIn()">
-      <span class="plan-badge" [class.pro]="auth.isProUser()">
-        Current Plan: {{ auth.user()?.tier }}
-      </span>
-      <span class="remaining" *ngIf="auth.isFreeUser()">
-        {{ auth.user()?.remainingInterviewsToday }} / 3 free interviews remaining today
-      </span>
-    </div>
+    @if (auth.isLoggedIn()) {
+      <div class="current-plan">
+        <span class="plan-badge" [class.pro]="auth.isProUser()"> Current Plan: {{ auth.user()?.tier }} </span>
+        @if (auth.isFreeUser()) {
+          <span class="remaining">
+            {{ auth.user()?.remainingInterviewsToday }} / 3 free interviews remaining today
+          </span>
+        }
+      </div>
+    }
 
     <div class="pricing-grid">
-      <!-- Free Tier -->
-      <div class="plan-card glass" [class.active]="auth.isFreeUser()">
+      <div class="plan-card glass featured">
         <h2 class="plan-name">Free</h2>
-        <div class="plan-price"><span class="amount">$0</span><span class="period">/forever</span></div>
-        <p class="plan-desc">Perfect for getting started with mock interviews.</p>
+        <div class="plan-price"><span class="amount">$0</span></div>
+        <p class="plan-desc">Everything the application can do. No credit card.</p>
         <ul class="features-list">
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> 3 mock interviews per day</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Technical & behavioral questions</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Voice-powered interaction</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Live code editor (Monaco)</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Basic evaluation report</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Proctored environment</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> 30-minute interview duration</li>
-          <li class="disabled"><app-icon name="x" size="15" class="icon-x"></app-icon> Ad-free experience</li>
-          <li class="disabled"><app-icon name="x" size="15" class="icon-x"></app-icon> Extended 60-min interviews</li>
-          <li class="disabled"><app-icon name="x" size="15" class="icon-x"></app-icon> Detailed scoring report</li>
+          @for (feature of freeFeatures; track feature) {
+            <li><app-icon name="check" size="16" class="icon-check" /> {{ feature }}</li>
+          }
         </ul>
-        <a [routerLink]="auth.isLoggedIn() ? '/start' : '/register'" class="plan-btn btn-outline">
-          {{ auth.isFreeUser() ? 'Current Plan' : 'Get Started Free' }}
+        <a [routerLink]="auth.isLoggedIn() ? '/start' : '/register'" class="plan-btn btn-primary">
+          {{ auth.isLoggedIn() ? 'Start an interview' : 'Get started' }}
         </a>
       </div>
 
-      <!-- Pro Tier -->
-      <div class="plan-card glass featured" [class.active]="auth.isProUser()">
-        <div class="popular-tag">
-          <app-icon name="zap" size="12" class="badge-zap"></app-icon>
-          <span>Most Popular</span>
-        </div>
-        <h2 class="plan-name pro-name">Pro</h2>
-        <div class="plan-price"><span class="amount">$9</span><span class="period">/month</span></div>
-        <p class="plan-desc">Unlimited practice for serious interview preparation.</p>
-        <ul class="features-list">
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>Unlimited</strong> mock interviews</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Technical & behavioral questions</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Voice-powered interaction</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Live code editor (Monaco)</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>Detailed</strong> evaluation report</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Proctored environment</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>60-minute</strong> interview duration</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>No advertisements</strong></li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Priority AI responses</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Interview history dashboard</li>
-        </ul>
-        <button class="plan-btn btn-primary" [disabled]="auth.isProUser()">
-          {{ auth.isProUser() ? 'Current Plan' : 'Upgrade to Pro' }}
-        </button>
-        <p class="coming-soon" *ngIf="!auth.isProUser()">Payment integration coming soon</p>
+      <div class="plan-card glass">
+        <h2 class="plan-name">Pro</h2>
+        <p class="plan-desc">
+          A plan with unlimited 60-minute interviews and without ads is being prepared. It cannot be bought yet, and
+          nothing that is free today will move into it.
+        </p>
       </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="footer">
-      <div class="footer-links">
-        <a routerLink="/">Home</a>
-        <a routerLink="/guides">Guides</a>
-        <a routerLink="/about">About</a>
-        <a routerLink="/pricing">Pricing</a>
-        <a routerLink="/contact">Contact</a>
-        <a routerLink="/privacy-policy">Privacy Policy</a>
-        <a routerLink="/terms">Terms of Service</a>
-      </div>
-      <div class="footer-bottom">
-        <p class="footer-copy">&copy; 2026 AgenticInterview. Engineered with ❤️ by <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="creator-link">Ranjitha Savandaiah</a>.</p>
-        <div class="footer-social-links">
-          <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
-            <app-icon name="code" size="15"></app-icon>
-            <span>GitHub</span>
-          </a>
-          <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
-            <app-icon name="user" size="15"></app-icon>
-            <span>LinkedIn</span>
-          </a>
-        </div>
-      </div>
-    </footer>
+    <section class="plan-faq">
+      <h2>Good to know</h2>
+      <h3>Why is it free?</h3>
+      <p>The guides and question pages show ads. They pay for the server. There are no ads during an interview.</p>
+      <h3>How long are my results kept?</h3>
+      <app-retention-notice />
+      <h3>Can I practice more than three times a day?</h3>
+      <p>
+        Not in the interview room. The <a routerLink="/questions">interview questions</a> and
+        <a routerLink="/guides">guides</a> have no limit and need no account.
+      </p>
+    </section>
+
+    <app-site-footer />
   </main>
 </div>

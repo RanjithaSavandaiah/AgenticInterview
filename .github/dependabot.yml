@@ -1,0 +1,28 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      dotnet:
+        patterns: ["*"]
+    ignore:
+      # Version 13 and later require a commercial license in production.
+      - dependency-name: MediatR
+        versions: [">=13"]
+  - package-ecosystem: npm
+    directory: /src/AgenticInterview.UI
+    schedule:
+      interval: weekly
+    groups:
+      angular:
+        patterns: ["@angular/*", "@ngrx/*", "angular-eslint", "typescript"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

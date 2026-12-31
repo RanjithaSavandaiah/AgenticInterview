@@ -1,176 +1,119 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { provideHttpClient, withFetch } from '@angular/common/http';
-import { Subject } from 'rxjs';
+import { InterviewApi } from '../interview/interview-api.service';
+import { InterviewHub } from '../interview/interview-hub.service';
+import { FakeApi, FakeHub, interview, message, settle } from '../testing/fakes';
 import { HrDashboard } from './hr-dashboard';
-import { InterviewStore } from '../state/interview.store';
-import { SignalrService } from '../signalr';
 
 describe('HrDashboard', () => {
-  let component: HrDashboard;
+  const waiting = {
+    sessionId: 'session-1',
+    candidateName: 'Ada',
+    jobTitle: 'Developer',
+    status: 'NotStarted',
+    strikeCount: 0,
+    createdAtUtc: '2026-03-10T09:00:00Z',
+  };
+
+  let hub: FakeHub;
+  let api: FakeApi;
   let fixture: ComponentFixture<HrDashboard>;
-  let store: InstanceType<typeof InterviewStore>;
-  let mockSignalR: {
-    startConnection: ReturnType<typeof vi.fn>;
-    joinSession: ReturnType<typeof vi.fn>;
-    sendUpdate: ReturnType<typeof vi.fn>;
-    interviewUpdates$: Subject<{ sessionId: string; message: string }>;
+
+  const page = () => fixture.nativeElement as HTMLElement;
+  const text = () => page().textContent!.replace(/\s+/g, ' ');
+  const refresh = async () => {
+    await settle();
+    await fixture.whenStable();
+  };
+  const click = async (selector: string) => {
+    page().querySelector<HTMLElement>(selector)!.click();
+    await refresh();
   };
 
   beforeEach(async () => {
-    mockSignalR = {
-      startConnection: vi.fn().mockResolvedValue(undefined),
-      joinSession: vi.fn(),
-      sendUpdate: vi.fn(),
-      interviewUpdates$: new Subject()
-    };
-
-    await TestBed.configureTestingModule({
-      imports: [HrDashboard],
+    hub = new FakeHub();
+    api = new FakeApi();
+    api.getActive.mockResolvedValue([waiting, { ...waiting, sessionId: 'session-2', status: 'InProgress' }]);
+    TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
-        provideHttpClient(withFetch()),
-        { provide: SignalrService, useValue: mockSignalR }
-      ]
-    }).compileComponents();
-
+        { provide: InterviewHub, useValue: hub },
+        { provide: InterviewApi, useValue: api },
+      ],
+    });
     fixture = TestBed.createComponent(HrDashboard);
-    component = fixture.componentInstance;
-    store = TestBed.inject(InterviewStore);
+    await refresh();
   });
 
-  // Component Creation
-
-  it('should create the component', () => {
-    expect(component).toBeTruthy();
+  it('lists the running interviews', () => {
+    expect(text()).toContain('2 active');
+    expect(text()).toContain('Waiting since');
+    expect(text()).toContain('Live since');
+    expect(text()).toContain('Select an interview');
   });
 
-  // Lifecycle
+  it('follows the selected interview including internal notes', async () => {
+    await click('.session');
+    expect(hub.observe).toHaveBeenCalledWith('session-1');
+    expect(text()).toContain('No messages yet.');
+    expect(text()).toContain('No code has been submitted.');
+    expect(text()).toContain('Notes appear after the first answer.');
 
-  describe('ngOnInit', () => {
-    it('should start SignalR session on init', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      expect(mockSignalR.startConnection).toHaveBeenCalledWith('/hrhub');
-    });
+    hub.handlers.messagePosted(message('Candidate', 'Hello'));
+    hub.handlers.messagePosted(message('Fact Checker', 'That is wrong.', { audience: 'Recruiters' }));
+    hub.handlers.codeUpdated('return 42;');
+    hub.handlers.summaryUpdated('Speaks clearly.');
+    hub.handlers.strikeRecorded(1, 3);
+    await refresh();
+
+    expect(page().querySelectorAll('.transcript p')).toHaveLength(2);
+    expect(page().querySelector('.internal')!.textContent).toContain('That is wrong.');
+    expect(text()).toContain('return 42;');
+    expect(text()).toContain('Speaks clearly.');
+    expect(page().querySelector('.metric.warning')!.textContent).toContain('1/3');
   });
 
-  // Template Rendering
+  it('terminates with a reason', async () => {
+    await click('.session');
+    const reason = page().querySelector<HTMLInputElement>('input[name=reason]')!;
+    const submit = () => page().querySelector('form')!.dispatchEvent(new Event('submit'));
+    reason.value = ' No-show ';
+    reason.dispatchEvent(new Event('input'));
 
-  describe('template rendering', () => {
-    it('should display HR Dashboard header', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const logo = fixture.nativeElement.querySelector('.logo');
-      expect(logo?.textContent).toContain('HR Dashboard');
-    });
+    api.terminate.mockRejectedValueOnce(new Error('Not possible'));
+    submit();
+    await refresh();
+    expect(text()).toContain('Not possible');
+    expect(reason.value).toBe(' No-show ');
 
-    it('should show candidate name from store', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const el = fixture.nativeElement as HTMLElement;
-      expect(el.textContent).toContain('Awaiting Candidate...');
-    });
+    api.getActive.mockResolvedValue([]);
+    submit();
+    await refresh();
+    expect(api.terminate).toHaveBeenLastCalledWith('session-1', 'No-show');
+    expect(text()).toContain('0 active');
+    expect(text()).toContain('No interviews are running.');
+  });
 
-    it('should show 0 Active Sessions when not in progress', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const status = fixture.nativeElement.querySelector('.status');
-      expect(status?.textContent).toContain('0 Active Sessions');
-    });
+  it('shows the result once the interview has ended', async () => {
+    const evaluation = { technicalScore: 90, behavioralScore: 80, compositeScore: 87, recommendation: 'Hire.' };
+    api.get.mockResolvedValue(interview({ status: 'Completed', evaluation }));
+    await click('.session');
 
-    it('should show 1 Active Session when InProgress', async () => {
-      store.setStatus('InProgress');
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const status = fixture.nativeElement.querySelector('.status');
-      expect(status?.textContent).toContain('1 Active Session');
-    });
+    expect(text()).toContain('87');
+    expect(text()).toContain('Hire.');
+    expect(page().querySelector('form')).toBeNull();
+  });
 
-    it('should show "No messages yet" when no messages', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const transcript = fixture.nativeElement.querySelector('.transcript');
-      expect(transcript?.textContent).toContain('No messages yet.');
-    });
+  it('reports loading problems', async () => {
+    api.getActive.mockRejectedValueOnce(new Error('offline'));
+    await click('.refresh-btn');
+    expect(text()).toContain('could not be loaded');
 
-    it('should render messages in the transcript', async () => {
-      store.addMessage({
-        sourceAgent: 'Technical Interviewer',
-        type: 'SystemMessage',
-        content: 'Hello candidate!',
-        timestamp: new Date().toISOString()
-      });
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const transcript = fixture.nativeElement.querySelector('.transcript');
-      expect(transcript?.textContent).toContain('Technical Interviewer');
-      expect(transcript?.textContent).toContain('Hello candidate!');
-    });
+    api.get.mockRejectedValue(new Error('gone'));
+    await click('.session');
+    expect(text()).toContain('could not be opened');
+  });
 
-    it('should display current score', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const scoreEl = fixture.nativeElement.querySelector('.metrics');
-      expect(scoreEl?.textContent).toContain('0/100');
-    });
-
-    it('should display proctoring flags count', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const warningMetric = fixture.nativeElement.querySelector('.metric.warning');
-      expect(warningMetric?.textContent).toContain('0 Flags');
-    });
-
-    it('should display confidence metric', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const el = fixture.nativeElement as HTMLElement;
-      expect(el.textContent).toContain('Calculating...');
-    });
-
-    it('should display AI assessment notes', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const assessment = fixture.nativeElement.querySelector('.assessment');
-      expect(assessment?.textContent).toContain('Waiting for sufficient data');
-    });
-
-    it('should have a terminate interview button', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const terminateBtn = fixture.nativeElement.querySelector('.terminate-btn');
-      expect(terminateBtn).toBeTruthy();
-      expect(terminateBtn?.textContent).toContain('Terminate Interview');
-    });
-
-    it('should display code view section', async () => {
-      store.setCandidateCode('int x = 42;');
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const codeView = fixture.nativeElement.querySelector('.code-view');
-      expect(codeView?.textContent).toContain('int x = 42;');
-    });
-
-    it('should show recording dot when InProgress', async () => {
-      store.setStatus('InProgress');
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const dot = fixture.nativeElement.querySelector('.recording-dot');
-      expect(dot).toBeTruthy();
-    });
+  it('disconnects when it is closed', () => {
+    fixture.destroy();
+    expect(hub.disconnect).toHaveBeenCalled();
   });
 });

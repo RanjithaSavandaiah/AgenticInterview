@@ -1,313 +1,310 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Component, input, model, signal } from '@angular/core';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
+import { NG_VALUE_ACCESSOR } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { provideHttpClient, withFetch } from '@angular/common/http';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { importProvidersFrom } from '@angular/core';
-import { Subject } from 'rxjs';
 import { MonacoEditorModule } from 'ngx-monaco-editor-v2';
+import { InterviewApi } from '../interview/interview-api.service';
+import { InterviewHub } from '../interview/interview-hub.service';
+import { FakeApi, FakeHub, interview, message, settle } from '../testing/fakes';
+import { CameraService } from './camera.service';
 import { InterviewRoom } from './interview-room';
-import { InterviewStore } from '../state/interview.store';
-import { SignalrService } from '../signalr';
+import { ProctoringService } from './proctoring.service';
+import { SpeechService } from './speech.service';
+
+@Component({
+  selector: 'ngx-monaco-editor',
+  template: '',
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: FakeEditor, multi: true }],
+})
+class FakeEditor {
+  readonly options = input<unknown>();
+  readonly value = model('');
+  writeValue = (value: string) => this.value.set(value);
+  registerOnChange = () => undefined;
+  registerOnTouched = () => undefined;
+}
 
 describe('InterviewRoom', () => {
-  let component: InterviewRoom;
+  const speech = {
+    isListening: signal(false),
+    isSpeaking: signal(false),
+    liveCaption: signal(''),
+    listen: vi.fn(),
+    speak: vi.fn(),
+    flush: vi.fn(),
+    stop: vi.fn(),
+  };
+  const camera = {
+    stream: signal<MediaStream | null>(null),
+    isActive: signal(false),
+    start: vi.fn(async () => true),
+    stop: vi.fn(),
+    watchForMultipleFaces: vi.fn(),
+  };
+  const proctoring = { start: vi.fn(), stop: vi.fn(), notify: vi.fn() };
+
+  let hub: FakeHub;
+  let api: FakeApi;
   let fixture: ComponentFixture<InterviewRoom>;
-  let store: InstanceType<typeof InterviewStore>;
-  let mockSignalR: {
-    startConnection: ReturnType<typeof vi.fn>;
-    joinSession: ReturnType<typeof vi.fn>;
-    sendUpdate: ReturnType<typeof vi.fn>;
-    interviewUpdates$: Subject<{ sessionId: string; message: string }>;
+
+  const page = () => fixture.nativeElement as HTMLElement;
+  const text = () => page().textContent!.replace(/\s+/g, ' ');
+  const button = (label: string) =>
+    [...page().querySelectorAll('button')].find((candidate) => candidate.textContent!.includes(label))!;
+  const refresh = async () => {
+    await settle();
+    await fixture.whenStable();
+  };
+  const click = async (label: string) => {
+    button(label).click();
+    await refresh();
   };
 
-  beforeEach(async () => {
-    // Mock Web Speech APIs not available in jsdom
-    if (!globalThis.SpeechSynthesisUtterance) {
-      (globalThis as any).SpeechSynthesisUtterance = class {
-        text = '';
-        rate = 1;
-        pitch = 1;
-        voice = null;
-        onstart: (() => void) | null = null;
-        onend: (() => void) | null = null;
-        onerror: ((e: any) => void) | null = null;
-        constructor(text?: string) { this.text = text ?? ''; }
-      };
-    }
-    if (!window.speechSynthesis || !(window as any).speechSynthesis.cancel) {
-      (window as any).speechSynthesis = {
-        speak: vi.fn((utterance: any) => {
-          utterance.onstart?.();
-          utterance.onend?.();
-        }),
-        cancel: vi.fn(),
-        getVoices: () => []
-      };
-    }
+  beforeEach(() => {
+    vi.clearAllMocks();
+    camera.isActive.set(false);
+    speech.isListening.set(false);
+    speech.isSpeaking.set(false);
+    speech.liveCaption.set('');
+    hub = new FakeHub();
+    api = new FakeApi();
+    api.get.mockResolvedValue(interview({ status: 'NotStarted' }));
+  });
 
-    mockSignalR = {
-      startConnection: vi.fn().mockResolvedValue(undefined),
-      joinSession: vi.fn(),
-      sendUpdate: vi.fn(),
-      interviewUpdates$: new Subject()
-    };
-
-    await TestBed.configureTestingModule({
-      imports: [InterviewRoom],
+  async function open(): Promise<void> {
+    TestBed.configureTestingModule({
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: [
         provideRouter([]),
-        provideHttpClient(withFetch()),
-        importProvidersFrom(MonacoEditorModule.forRoot()),
-        { provide: SignalrService, useValue: mockSignalR },
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              paramMap: convertToParamMap({ sessionId: 'test-session-abc' })
-            }
-          }
-        }
-      ]
-    }).compileComponents();
-
+        { provide: InterviewHub, useValue: hub },
+        { provide: InterviewApi, useValue: api },
+      ],
+    }).overrideComponent(InterviewRoom, {
+      remove: { imports: [MonacoEditorModule] },
+      add: {
+        imports: [FakeEditor],
+        providers: [
+          { provide: SpeechService, useValue: speech },
+          { provide: CameraService, useValue: camera },
+          { provide: ProctoringService, useValue: proctoring },
+        ],
+      },
+    });
     fixture = TestBed.createComponent(InterviewRoom);
-    component = fixture.componentInstance;
-    store = TestBed.inject(InterviewStore);
+    fixture.componentRef.setInput('sessionId', 'session-1');
+    await refresh();
+  }
+
+  async function start(): Promise<void> {
+    await open();
+    camera.isActive.set(true);
+    await refresh();
+    api.get.mockResolvedValue(interview());
+    await click('Start Interview');
+  }
+
+  it('asks for camera and microphone first', async () => {
+    await open();
+    camera.start.mockResolvedValueOnce(false);
+    await click('Allow Access');
+    expect(text()).toContain('Access was denied');
+
+    await click('Allow Access');
+    expect(text()).not.toContain('Access was denied');
+    expect(hub.connect).not.toHaveBeenCalled();
   });
 
-  // Component Creation
+  it('starts listening and proctoring once connected', async () => {
+    await start();
 
-  it('should create the component', () => {
-    expect(component).toBeTruthy();
+    expect(hub.join).toHaveBeenCalledWith('session-1');
+    expect(text()).toContain('Ada · Developer · up to 30 min');
+
+    speech.listen.mock.calls[0][0]('spoken answer', 12);
+    proctoring.start.mock.calls[0][0]('Paste');
+    camera.watchForMultipleFaces.mock.calls[0][1]();
+    expect(hub.answer).toHaveBeenCalledWith('session-1', {
+      id: expect.any(String),
+      text: 'spoken answer',
+      spokenSeconds: 12,
+    });
+    expect(hub.reportViolation).toHaveBeenCalledWith('session-1', 'Paste');
+    expect(proctoring.notify).toHaveBeenCalledWith('MultipleFaces');
   });
 
-  it('should read sessionId from route params', () => {
-    expect(component.sessionId).toBe('test-session-abc');
+  it('can be started again after a failed connection', async () => {
+    hub.connect.mockRejectedValueOnce(new Error('offline'));
+    await start();
+    expect(text()).toContain('could not connect');
+    expect(proctoring.start).not.toHaveBeenCalled();
+
+    await click('Start Interview');
+    expect(proctoring.start).toHaveBeenCalled();
   });
 
-  // Initial State
+  it('shows the conversation and reads only the interviewers aloud', async () => {
+    await start();
 
-  describe('initial state', () => {
-    it('should NOT be recording initially', () => {
-      expect(component.isRecording).toBe(false);
-    });
+    hub.handlers.messagePosted(message('Technical Interviewer', 'What is a struct?'));
+    await refresh();
+    hub.handlers.messagePosted(message('Candidate', 'A value type.'));
+    hub.handlers.messagePosted(message('Proctor', 'Warning 1 of 3'));
+    await refresh();
 
-    it('should NOT have camera active initially', () => {
-      expect(component.isCameraActive).toBe(false);
-    });
+    expect(page().querySelectorAll('.message.agent:not(.thinking)')).toHaveLength(2);
+    expect(page().querySelectorAll('.message.candidate')).toHaveLength(1);
+    expect(text()).toContain('Maya Technical Interviewer');
+    expect(speech.speak.mock.calls).toEqual([['What is a struct?', expect.any(RegExp)]]);
 
-    it('should NOT be interview ready initially', () => {
-      expect(component.isInterviewReady).toBe(false);
-    });
-
-    it('should have empty text input', () => {
-      expect(component.textInput).toBe('');
-    });
-
-    it('should have default editor options', () => {
-      expect(component.editorOptions.theme).toBe('vs-dark');
-      expect(component.editorOptions.language).toBe('csharp');
-    });
-
-    it('should have default code template', () => {
-      expect(component.code).toContain('public class Solution');
-      expect(component.code).toContain('ReverseString');
-    });
+    await click('Repeat');
+    expect(speech.speak).toHaveBeenCalledTimes(2);
   });
 
-  // Permission Overlay (Template rendering)
+  it('sends typed answers and keeps them if sending fails', async () => {
+    await start();
+    const field = page().querySelector<HTMLInputElement>('input[name=answer]')!;
+    const submit = async (value: string) => {
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      page().querySelector('form')!.dispatchEvent(new Event('submit'));
+      await refresh();
+    };
 
-  describe('permission overlay', () => {
-    it('should show permission overlay when interview is not ready', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const overlay = fixture.nativeElement.querySelector('.permission-overlay');
-      expect(overlay).toBeTruthy();
-    });
+    await submit('  ');
+    expect(hub.answer).not.toHaveBeenCalled();
 
-    it('should show "Allow Access" button when camera is not active', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const button = fixture.nativeElement.querySelector('.permission-overlay .run-btn');
-      expect(button?.textContent).toContain('Allow Access');
-    });
+    hub.answer.mockRejectedValueOnce(new Error('HubException: Please wait.'));
+    await submit('My answer');
+    expect(text()).toContain('Please wait.');
+    expect(field.value).toBe('My answer');
 
-    it('should show "Start Interview" button after camera is granted', async () => {
-      component.isCameraActive = true;
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const startBtn = fixture.nativeElement.querySelector('.start-btn');
-      expect(startBtn?.textContent).toContain('Start Interview');
-    });
+    await submit(' My answer ');
+    expect(hub.answer).toHaveBeenLastCalledWith(
+      'session-1',
+      expect.objectContaining({ text: 'My answer', spokenSeconds: null }),
+    );
+    expect(field.value).toBe('');
   });
 
-  // Text Input
+  it('submits the code from the editor', async () => {
+    await start();
+    await click('Submit code');
 
-  describe('sendText', () => {
-    it('should submit trimmed text to the store', () => {
-      const spy = vi.spyOn(store, 'submitAnswer');
-      component.textInput = '  SOLID principles are...  ';
-      component.sendText();
-      expect(spy).toHaveBeenCalledWith('test-session-abc', '  SOLID principles are...  ');
-    });
-
-    it('should clear the text input after sending', () => {
-      vi.spyOn(store, 'submitAnswer');
-      component.textInput = 'Some answer';
-      component.sendText();
-      expect(component.textInput).toBe('');
-    });
-
-    it('should NOT send empty or whitespace-only text', () => {
-      const spy = vi.spyOn(store, 'submitAnswer');
-      component.textInput = '   ';
-      component.sendText();
-      expect(spy).not.toHaveBeenCalled();
-    });
+    expect(hub.submitCode).toHaveBeenCalledWith(
+      'session-1',
+      expect.any(String),
+      expect.stringContaining('class Solution'),
+    );
   });
 
-  // Code Evaluation
+  it('switches the language without losing code', async () => {
+    await start();
+    const editor = fixture.debugElement.query(By.directive(FakeEditor)).componentInstance as FakeEditor;
+    const language = page().querySelector<HTMLSelectElement>('#language')!;
+    const choose = async (name: string) => {
+      language.value = name;
+      language.dispatchEvent(new Event('change'));
+      await refresh();
+    };
 
-  describe('evaluateCode', () => {
-    it('should submit code to the store', () => {
-      const spy = vi.spyOn(store, 'submitCode');
-      store.setCandidateCode('int x = 42;');
-      component.evaluateCode();
-      expect(spy).toHaveBeenCalledWith('test-session-abc', 'int x = 42;');
-    });
+    await choose('Python');
+    expect(editor.value()).toContain('def solution');
+    expect(editor.options()).toMatchObject({ language: 'python' });
+
+    fixture.componentInstance['code'].set('print(42)');
+    await choose('Go');
+    await click('Submit code');
+    expect(hub.submitCode).toHaveBeenCalledWith('session-1', expect.any(String), 'print(42)');
   });
 
-  // Malpractice Detection
+  it('offers help and shows that the interviewer is thinking', async () => {
+    await start();
+    await click('Give me a hint');
+    await click('Rephrase');
+    await click('Skip');
+    expect(hub.askForHelp.mock.calls.map((call) => (call as unknown[])[2])).toEqual(['Hint', 'Clarification', 'Skip']);
 
-  describe('proctoring', () => {
-    it('should report TAB_SWITCH on visibility change to hidden', () => {
-      const spy = vi.spyOn(store, 'reportMalpractice');
-      // Simulate visibility change
-      Object.defineProperty(document, 'visibilityState', { value: 'hidden', writable: true });
-      component['handleVisibilityChange']();
-      expect(spy).toHaveBeenCalledWith('test-session-abc', 'TAB_SWITCH');
-    });
+    hub.handlers.messagePosted(message('Candidate', 'It depends.'));
+    await refresh();
+    expect(text()).toContain('Thinking about your answer');
+    expect(button('Skip').disabled).toBe(true);
 
-    it('should NOT report TAB_SWITCH when page becomes visible', () => {
-      const spy = vi.spyOn(store, 'reportMalpractice');
-      Object.defineProperty(document, 'visibilityState', { value: 'visible', writable: true });
-      component['handleVisibilityChange']();
-      expect(spy).not.toHaveBeenCalled();
-    });
-
-    it('should report WINDOW_BLUR on window blur', () => {
-      const spy = vi.spyOn(store, 'reportMalpractice');
-      component.onWindowBlur();
-      expect(spy).toHaveBeenCalledWith('test-session-abc', 'WINDOW_BLUR');
-    });
-
-    it('should report COPY_ATTEMPT on copy event', () => {
-      const spy = vi.spyOn(store, 'reportMalpractice');
-      // ClipboardEvent not available in jsdom, cast as plain Event
-      component.onCopy(new Event('copy') as ClipboardEvent);
-      expect(spy).toHaveBeenCalledWith('test-session-abc', 'COPY_ATTEMPT');
-    });
-
-    it('should report PASTE_ATTEMPT on paste event', () => {
-      const spy = vi.spyOn(store, 'reportMalpractice');
-      component.onPaste(new Event('paste') as ClipboardEvent);
-      expect(spy).toHaveBeenCalledWith('test-session-abc', 'PASTE_ATTEMPT');
-    });
+    speech.liveCaption.set('And also');
+    await refresh();
+    expect(page().querySelector('.caption')!.textContent).toBe('And also');
   });
 
-  // Terminated State
+  it('lets people practice without camera and proctoring', async () => {
+    const practice = { ...interview().configuration, mode: 'Practice' as const };
+    api.get.mockResolvedValue(interview({ status: 'NotStarted', configuration: practice }));
+    await open();
+    expect(text()).toContain('This is practice');
 
-  describe('terminated interview', () => {
-    it('should show termination overlay when status is Terminated', async () => {
-      // Make isInterviewReady true so the camera overlay is hidden,
-      // leaving only the termination overlay visible.
-      component.isInterviewReady = true;
-      store.setStatus('Terminated');
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const overlays = fixture.nativeElement.querySelectorAll('.permission-overlay');
-      // The terminated overlay should be present
-      const terminatedOverlay = Array.from(overlays).find(
-        (el: any) => el.querySelector('h2')?.textContent?.includes('Terminated')
-      ) as HTMLElement | undefined;
-      expect(terminatedOverlay).toBeTruthy();
-      expect(terminatedOverlay?.querySelector('h2')?.textContent).toContain('Interview Terminated');
-    });
+    await click('Start Interview');
+    expect(speech.listen).toHaveBeenCalled();
+    expect(proctoring.start).not.toHaveBeenCalled();
   });
 
-  // Cleanup
+  it('shows whose turn it is', async () => {
+    await start();
+    expect(text()).toContain('Type your answer below');
 
-  describe('ngOnDestroy', () => {
-    it('should stop media stream tracks on destroy', () => {
-      const mockTrack = { stop: vi.fn() };
-      component.mediaStream = { getTracks: () => [mockTrack] } as any;
-      component.ngOnDestroy();
-      expect(mockTrack.stop).toHaveBeenCalled();
-    });
+    speech.isListening.set(true);
+    await refresh();
+    expect(text()).toContain('Speak your answer');
+    await click('Done answering');
+    expect(speech.flush).toHaveBeenCalled();
 
-    it('should clear face detection interval on destroy', () => {
-      component['faceDetectionInterval'] = setInterval(() => {}, 1000);
-      const spy = vi.spyOn(globalThis, 'clearInterval');
-      component.ngOnDestroy();
-      expect(spy).toHaveBeenCalled();
-    });
+    speech.isSpeaking.set(true);
+    await refresh();
+    expect(text()).toContain('The interviewer is speaking');
   });
 
-  // TTS (speakMessage)
+  it('shows warnings and a lost connection', async () => {
+    await start();
+    hub.handlers.strikeRecorded(1, 3);
+    hub.handlers.disconnected();
+    await refresh();
 
-  describe('speakMessage', () => {
-    it('should not throw when speechSynthesis is unavailable', () => {
-      const original = (window as any).speechSynthesis;
-      delete (window as any).speechSynthesis;
-      expect(() => component.speakMessage('hello')).not.toThrow();
-      (window as any).speechSynthesis = original;
-    });
+    expect(text()).toContain('Warnings: 1 of 3');
+    expect(text()).toContain('connection was lost');
   });
 
-  // Template Rendering
+  it('shows the result and releases the devices', async () => {
+    await start();
+    await click('Finish interview');
+    expect(hub.finish).toHaveBeenCalled();
 
-  describe('template rendering', () => {
-    it('should show AI avatar section', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const avatar = fixture.nativeElement.querySelector('.ai-avatar');
-      expect(avatar).toBeTruthy();
-      expect(avatar?.textContent).toContain('AI Interviewer');
-    });
+    const evaluation = { technicalScore: 90, behavioralScore: 80, compositeScore: 87, recommendation: 'Hire.' };
+    api.get.mockResolvedValue(interview({ status: 'Completed', evaluation }));
+    hub.handlers.statusChanged('Completed', null);
+    await refresh();
 
-    it('should show header with logo', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const logo = fixture.nativeElement.querySelector('.logo');
-      expect(logo?.textContent).toContain('Agentic Interview');
-    });
+    expect(text()).toContain('87/100');
+    expect(page().querySelector('[href="/interviews/session-1"]')).not.toBeNull();
+    expect(page().querySelector('a[download]')!.getAttribute('href')).toBe('/api/interviews/session-1/report');
+    expect([speech.stop, camera.stop, proctoring.stop].every((stop) => stop.mock.calls.length > 0)).toBe(true);
+  });
 
-    it('should display messages from store', async () => {
-      store.addMessage({
-        sourceAgent: 'Technical Interviewer',
-        type: 'TechnicalQuestion',
-        content: 'What is polymorphism?',
-        timestamp: new Date().toISOString()
-      });
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const messages = fixture.nativeElement.querySelectorAll('.message');
-      expect(messages.length).toBeGreaterThanOrEqual(1);
-    });
+  it('opens an interview that is already over with its result', async () => {
+    api.get.mockResolvedValue(interview({ status: 'Completed' }));
+    await open();
+    expect(text()).toContain('evaluation is not available');
+  });
 
-    it('should show voice status indicator', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const voiceStatus = fixture.nativeElement.querySelector('.voice-status');
-      expect(voiceStatus).toBeTruthy();
-    });
+  it('explains a termination', async () => {
+    api.get.mockResolvedValue(interview({ status: 'Terminated', terminationReason: 'Too many strikes.' }));
+    await open();
+    expect(page().querySelector('[role=dialog]')!.textContent).toContain('Too many strikes.');
+  });
+
+  it('stays usable when the interview cannot be loaded, and disconnects at the end', async () => {
+    api.get.mockRejectedValue(new Error('404'));
+    await open();
+    expect(text()).toContain('Allow Access');
+
+    fixture.destroy();
+    expect(hub.disconnect).toHaveBeenCalled();
   });
 });

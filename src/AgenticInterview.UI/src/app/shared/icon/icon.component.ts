@@ -1,5 +1,4 @@
-import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input } from '@angular/core';
 
 export type IconName =
   | 'logo'
@@ -40,15 +39,14 @@ export type IconName =
 
 @Component({
   selector: 'app-icon',
-  standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './icon.component.html',
-  styleUrls: ['./icon.component.css']
+  styleUrl: './icon.component.css',
 })
 export class IconComponent {
-  @Input() name: IconName = 'sparkles';
-  @Input() size: number | string = 20;
-  @Input() color: string = '';
-  @Input() strokeWidth: number | string = 2;
-  @Input() svgClass: string = '';
+  readonly name = input<IconName>('sparkles');
+  readonly size = input<number | string>(20);
+  readonly color = input<string>('');
+  readonly strokeWidth = input<number | string>(2);
+  readonly svgClass = input<string>('');
 }

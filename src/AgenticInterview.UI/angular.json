@@ -19,9 +19,6 @@
             "outputPath": "dist/agentic-interview.ui",
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
-            "polyfills": [
-              "zone.js"
-            ],
             "assets": [
               {
                 "glob": "**/*",
@@ -34,16 +31,19 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource-variable/inter/index.css",
               "src/styles.css"
-            ]
+            ],
+            "outputMode": "static",
+            "server": "src/main.server.ts"
           },
           "configurations": {
             "production": {
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "1MB",
-                  "maximumError": "2MB"
+                  "maximumWarning": "500kB",
+                  "maximumError": "700kB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -75,7 +75,18 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageExclude": ["src/app/**/*.spec.ts", "src/app/guides/articles/**", "src/app/questions/topics/**", "src/app/app.config.server.ts", "src/app/app.routes.server.ts", "src/app/testing/**"],
+            "coverageReporters": ["text", "html", "lcovonly"],
+            "coverageThresholds": {
+              "statements": 100,
+              "branches": 99,
+              "functions": 100,
+              "lines": 100
+            }
+          }
         }
       }
     }

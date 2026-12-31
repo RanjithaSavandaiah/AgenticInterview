@@ -1,0 +1,50 @@
+<app-site-header />
+
+<main>
+  <h1>Interview questions with answers</h1>
+  <p class="lead">
+    Each question shows what the interviewer wants to find out, how a strong candidate could answer it, and which
+    follow-up questions to expect. Try to answer aloud before you open the answer.
+  </p>
+
+  <section class="tips" aria-labelledby="tips-title">
+    <h2 id="tips-title">How to practice with these questions</h2>
+    <ol>
+      <li>
+        <strong>Answer first, read second.</strong> Say your answer aloud and time it. One to two minutes is a good
+        length for most questions.
+      </li>
+      <li>
+        <strong>Compare the structure, not the words.</strong> A strong answer starts with the point, gives a reason and
+        an example, and names a limit. Do not learn sentences by heart: interviewers notice.
+      </li>
+      <li>
+        <strong>Replace the example with your own.</strong> The follow-up questions will be about your example, so you
+        need one you really know.
+      </li>
+      <li>
+        <strong>Continue with the follow-ups.</strong> They are often harder than the first question. If you can answer
+        two of them, you know the topic well enough.
+      </li>
+      <li>
+        <strong>Then practice under pressure.</strong> In a <a routerLink="/start">mock interview</a> you do not know
+        what comes next, which is what makes real interviews hard.
+      </li>
+    </ol>
+  </section>
+
+  <ul class="topics">
+    @for (topic of topics; track topic.slug) {
+      <li>
+        <h2>
+          <a [routerLink]="['/questions', topic.slug]">{{ topic.title }}</a>
+        </h2>
+        <p>{{ topic.description }}</p>
+      </li>
+    }
+  </ul>
+
+  <app-ad-banner />
+</main>
+
+<app-site-footer />

@@ -1,53 +1,71 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DomSanitizer, SafeHtml, Title, Meta } from '@angular/platform-browser';
-import { IconComponent } from '../shared/icon/icon.component';
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, input } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
 import { AdBannerComponent } from '../shared/ad-banner/ad-banner.component';
-import { GUIDES, GuideArticle } from './guides-data';
+import { IconComponent } from '../shared/icon/icon.component';
+import { SiteFooterComponent } from '../shared/layout/site-footer.component';
+import { SiteHeaderComponent } from '../shared/layout/site-header.component';
+import { Seo } from '../shared/seo/seo.service';
+import { SITE_NAME, SITE_URL } from '../shared/seo/site';
+import { GUIDES } from './guide-index';
+import { GuideBody } from './guide.model';
+
+/** The first ad comes after this many sections, when the reader has already got something. */
+const SECTIONS_BEFORE_AD = 2;
 
 @Component({
   selector: 'app-guide-detail',
-  standalone: true,
-  imports: [CommonModule, RouterLink, IconComponent, AdBannerComponent],
+  imports: [DatePipe, RouterLink, IconComponent, AdBannerComponent, SiteHeaderComponent, SiteFooterComponent],
   templateUrl: './guide-detail.component.html',
-  styleUrls: ['./guide-detail.component.css']
+  styleUrl: './guide-detail.component.css',
 })
-export class GuideDetailComponent implements OnInit {
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private sanitizer = inject(DomSanitizer);
-  private titleService = inject(Title);
-  private metaService = inject(Meta);
+export class GuideDetailComponent {
+  private readonly sanitizer = inject(DomSanitizer);
 
-  guide = signal<GuideArticle | null>(null);
-  safeContent = signal<SafeHtml>('');
+  readonly slug = input.required<string>();
+  /** Provided by the resolver of the route. */
+  readonly body = input.required<GuideBody>();
 
-  relatedGuides = computed(() => {
-    const current = this.guide();
-    if (!current) return [];
-    return GUIDES.filter(g => g.slug !== current.slug).slice(0, 2);
+  protected readonly guide = computed(() => GUIDES.find((guide) => guide.slug === this.slug())!);
+  protected readonly related = computed(() => {
+    const { slug, category } = this.guide();
+    const others = GUIDES.filter((guide) => guide.slug !== slug);
+    return others.toSorted((a, b) => Number(b.category === category) - Number(a.category === category)).slice(0, 3);
   });
 
-  ngOnInit() {
-    this.route.paramMap.subscribe(params => {
-      const slug = params.get('slug');
-      const found = GUIDES.find(g => g.slug === slug);
-      if (found) {
-        this.guide.set(found);
-        this.safeContent.set(this.sanitizer.bypassSecurityTrustHtml(found.contentHtml));
+  // The articles are part of this repository. Sanitizing them would only remove harmless attributes.
+  protected readonly sections = computed(() =>
+    this.body().sections.map((section, index) => ({
+      ...section,
+      content: this.sanitizer.bypassSecurityTrustHtml(section.html),
+      isFollowedByAd: index + 1 === SECTIONS_BEFORE_AD,
+    })),
+  );
 
-        // Update Title & Meta for Googlebot / AdSense Crawler
-        this.titleService.setTitle(`${found.title} | Agentic Interview Guides`);
-        this.metaService.updateTag({ name: 'description', content: found.summary });
-        this.metaService.updateTag({ property: 'og:title', content: found.title });
-        this.metaService.updateTag({ property: 'og:description', content: found.summary });
-
-        // Scroll to top on route change
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        this.router.navigate(['/guides']);
-      }
+  constructor() {
+    const seo = inject(Seo);
+    effect(() => {
+      const guide = this.guide();
+      seo.describe({
+        title: guide.title,
+        description: guide.summary,
+        path: `/guides/${guide.slug}`,
+        structuredData: {
+          '@type': 'Article',
+          headline: guide.title,
+          description: guide.summary,
+          datePublished: guide.published,
+          dateModified: guide.updated ?? guide.published,
+          mainEntityOfPage: `${SITE_URL}/guides/${guide.slug}`,
+          author: {
+            '@type': 'Person',
+            name: 'Ranjitha Savandaiah',
+            url: 'https://www.linkedin.com/in/ranjitha-savandaiah',
+          },
+          publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+        },
+      });
     });
   }
 }

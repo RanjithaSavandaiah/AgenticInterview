@@ -1,0 +1,25 @@
+<app-site-header />
+
+<main class="auth-container">
+  <div class="auth-card glass">
+    <div class="auth-header"><h1>Your account</h1></div>
+    <p>{{ auth.user()?.displayName }}<br />{{ auth.user()?.email }}</p>
+    <app-retention-notice />
+
+    <h2>Delete your account</h2>
+    <p>Your account and all interviews, resumes and results are deleted immediately. This cannot be undone.</p>
+    @for (error of deletion().errors(); track error) {
+      <div class="error-message" role="alert">{{ error.message }}</div>
+    }
+    <form [formRoot]="deletion" class="auth-form">
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" type="password" [formField]="deletion.password" autocomplete="current-password" />
+        <app-field-error [field]="deletion.password" />
+      </div>
+      <button type="submit" class="submit-btn" [disabled]="deletion().submitting()">Delete my account</button>
+    </form>
+  </div>
+</main>
+
+<app-site-footer />

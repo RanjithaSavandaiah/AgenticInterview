@@ -1,0 +1,16 @@
+#!/bin/sh
+# Stops a commit that CI would reject anyway. Enable once with: git config core.hooksPath .githooks
+set -e
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if echo "$staged" | grep -q '\.cs$'; then
+  echo "Checking C# format..."
+  dotnet format src/AgenticInterview.slnx --verify-no-changes --no-restore
+fi
+
+if echo "$staged" | grep -q '^src/AgenticInterview.UI/'; then
+  echo "Checking UI..."
+  cd src/AgenticInterview.UI
+  npm run --silent lint
+  npm run --silent format:check
+fi

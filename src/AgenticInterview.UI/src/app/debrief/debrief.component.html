@@ -1,0 +1,128 @@
+<app-site-header />
+
+<main>
+  <a routerLink="/progress">My interviews</a>
+  @if (debrief.hasValue()) {
+    @let result = debrief.value();
+    <h1>{{ result.interview.jobTitle }}</h1>
+    <p class="meta">
+      {{ focusLabels[result.interview.configuration.focus] }} · {{ result.interview.startedAtUtc | date: 'longDate' }}
+    </p>
+
+    @if (result.interview.evaluation; as evaluation) {
+      <dl class="scores">
+        <div class="total">
+          <dt>Overall</dt>
+          <dd>{{ evaluation.compositeScore }}</dd>
+        </div>
+        @if (evaluation.technicalScore !== null) {
+          <div>
+            <dt>Technical</dt>
+            <dd>{{ evaluation.technicalScore }}</dd>
+          </div>
+        }
+        @if (evaluation.behavioralScore !== null) {
+          <div>
+            <dt>Behavioral</dt>
+            <dd>{{ evaluation.behavioralScore }}</dd>
+          </div>
+        }
+      </dl>
+      <p class="recommendation">{{ evaluation.recommendation }}</p>
+    } @else {
+      <p>{{ result.interview.terminationReason ?? 'The automatic evaluation is not available for this interview.' }}</p>
+    }
+
+    <p class="actions">
+      <a class="button" [href]="reportUrl()" download>Download report</a>
+      <a routerLink="/start">Practice again</a>
+      <button type="button" (click)="remove()">Delete interview</button>
+    </p>
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+
+    @if (learningPoints().length > 0) {
+      <div class="points">
+        @for (group of learningPoints(); track group.title) {
+          <section>
+            <h2>{{ group.title }}</h2>
+            <ul>
+              @for (text of group.texts; track text) {
+                <li>{{ text }}</li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+      <p class="meta">Your next interview comes back to the topics you should practice.</p>
+    }
+
+    @if (result.answers.length > 0) {
+      <h2>Your answers</h2>
+      @for (review of result.answers; track review.number) {
+        <article>
+          <span class="score">{{ review.score }}/100</span>
+          <h3>{{ review.question }}</h3>
+          @if (review.quote) {
+            <blockquote>{{ review.quote }}</blockquote>
+          }
+          <p>{{ review.feedback }}</p>
+          <details>
+            <summary>A stronger answer</summary>
+            <p>{{ review.strongerAnswer }}</p>
+          </details>
+          <details>
+            <summary>What you said</summary>
+            <p class="answer">{{ review.answer }}</p>
+          </details>
+        </article>
+      }
+    }
+
+    @if (result.delivery.answers > 0) {
+      <h2>How you spoke</h2>
+      <ul class="delivery">
+        <li>
+          Your answers had <strong>{{ result.delivery.averageWordsPerAnswer }} words</strong> on average.
+        </li>
+        @if (result.delivery.wordsPerMinute; as pace) {
+          <li>
+            You spoke <strong>{{ pace }} words per minute</strong>, which is {{ describePace(pace) }}.
+          </li>
+        }
+        @for (filler of result.delivery.fillerWords; track filler.word) {
+          <li>
+            You said "{{ filler.word }}" <strong>{{ filler.count }}</strong>
+            {{ filler.count === 1 ? 'time' : 'times' }}.
+          </li>
+        } @empty {
+          <li>No filler words were noticed.</li>
+        }
+      </ul>
+      <p class="meta">
+        Counted from the transcript, not judged by the AI. Speech recognition may leave out some words.
+      </p>
+    }
+
+    @if (result.agentNotes.length > 0) {
+      <h2>What the other agents noticed</h2>
+      <p class="meta">In a real interview you would never see these notes.</p>
+      <ul class="notes">
+        @for (note of result.agentNotes; track $index) {
+          <li>
+            <strong>{{ note.speaker }}:</strong> {{ note.content }}
+          </li>
+        }
+      </ul>
+    }
+
+    <p class="meta">This page is available until {{ result.deletedAfterUtc | date: 'longDate' }} at the latest.</p>
+    <app-retention-notice />
+  } @else if (debrief.error()) {
+    <h1>Feedback</h1>
+    <p role="alert">There is no feedback for this interview. It may still be running, or it has been deleted.</p>
+  }
+</main>
+
+<app-site-footer />

@@ -1,0 +1,62 @@
+<app-site-header />
+
+<div class="layout">
+  <nav aria-label="Chapters">
+    @for (entry of chapters(); track entry.id) {
+      <a [routerLink]="['/demo', entry.id]" routerLinkActive="active" ariaCurrentWhenActive="page">{{ entry.title }}</a>
+    }
+  </nav>
+
+  <main>
+    @if (chapter(); as chapter) {
+      <header>
+        <h1>{{ chapter.title }}</h1>
+        <p class="lead">{{ chapter.lead }}</p>
+        <details class="notes">
+          <summary>Presenter notes</summary>
+          <p>{{ chapter.notes }}</p>
+        </details>
+      </header>
+
+      @if (chapter.id === 'live') {
+        <app-live-demo />
+      } @else if (chapter.id === 'responsive') {
+        <app-responsive-demo />
+      }
+
+      <div class="cards">
+        @for (item of chapter.items; track item.name) {
+          <article>
+            <h2>{{ item.name }}</h2>
+            @if (item.since) {
+              <span class="since">{{ item.since }}</span>
+            }
+            <p>{{ item.text }}</p>
+            <pre tabindex="0"><code>{{ item.code.join('\n') }}</code></pre>
+            <a [href]="source + item.file" target="_blank" rel="noopener noreferrer">{{
+              item.file.split('/').at(-1)
+            }}</a>
+          </article>
+        }
+      </div>
+
+      @if (chapter.items.length > 0) {
+        <app-ad-banner />
+      }
+
+      <footer>
+        @if (previous(); as previous) {
+          <a [routerLink]="['/demo', previous.id]">← {{ previous.title }}</a>
+        }
+        @if (next(); as next) {
+          <a class="next" [routerLink]="['/demo', next.id]">{{ next.title }} →</a>
+        }
+      </footer>
+    } @else if (showcase.error()) {
+      <h1>Demo</h1>
+      <p role="alert">The demo could not be loaded. Please reload the page.</p>
+    }
+  </main>
+</div>
+
+<app-site-footer />

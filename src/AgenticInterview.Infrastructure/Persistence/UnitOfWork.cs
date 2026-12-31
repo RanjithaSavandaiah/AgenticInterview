@@ -1,20 +1,44 @@
-using System.Threading;
-using System.Threading.Tasks;
+using AgenticInterview.Application.Exceptions;
+using AgenticInterview.Domain.Common;
 using AgenticInterview.Domain.Interfaces;
+using MediatR;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace AgenticInterview.Infrastructure.Persistence;
 
-public class UnitOfWork : IUnitOfWork
+internal sealed class UnitOfWork(ApplicationDbContext context, IPublisher publisher) : IUnitOfWork
 {
-    private readonly ApplicationDbContext _dbContext;
+    private const int SqliteUniqueConstraint = 2067;
 
-    public UnitOfWork(ApplicationDbContext dbContext)
+    public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        _dbContext = dbContext;
+        var events = context.ChangeTracker.Entries<AggregateRoot>()
+            .SelectMany(entry => entry.Entity.DequeueEvents())
+            .ToList();
+
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("The data was changed by another request. Please try again.");
+        }
+        catch (DbUpdateException exception) when (IsDuplicate(exception.InnerException))
+        {
+            throw new ConflictException("This record already exists.");
+        }
+
+        // The data is committed, so its consequences have to follow even if the client has gone away.
+        foreach (var domainEvent in events)
+        {
+            await publisher.Publish(domainEvent, CancellationToken.None);
+        }
     }
 
-    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.SaveChangesAsync(cancellationToken);
-    }
+    private static bool IsDuplicate(Exception? cause) => cause is
+        SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraint } or
+        PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 }

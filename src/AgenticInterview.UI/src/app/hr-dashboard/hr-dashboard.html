@@ -1,57 +1,105 @@
 <div class="hr-container">
   <header class="glass header">
     <div class="logo">
-      <span class="logo-icon-wrapper">
-        <app-icon name="logo" size="18" class="brand-logo-icon"></app-icon>
-      </span>
-      <span>HR Dashboard - Live Observation</span>
+      <span class="logo-icon-wrapper"><app-icon name="logo" size="18" /></span>
+      <span>HR Dashboard</span>
     </div>
     <div class="status">
-      <span class="recording-dot" *ngIf="store.status() === 'InProgress'"></span> 
-      {{ store.status() === 'InProgress' ? '1 Active Session' : '0 Active Sessions' }}
+      <span>{{ interviews().length }} active</span>
+      <button type="button" class="refresh-btn" (click)="refresh()">Refresh</button>
     </div>
   </header>
 
   <main class="content">
-    <div class="left-pane glass">
-      <h2>Candidate: {{ store.candidateName() }}</h2>
-      <div class="metrics">
-        <div class="metric">
-          <span class="label">Current Score</span>
-          <span class="value">{{ store.currentScore() }}/100</span>
-        </div>
-        <div class="metric">
-          <span class="label">Confidence</span>
-          <span class="value">{{ store.confidence() }}</span>
-        </div>
-        <div class="metric warning">
-          <span class="label">Proctoring Flags</span>
-          <span class="value">{{ store.proctoringFlags() }} Flags</span>
-        </div>
-      </div>
-      
-      <h3>Live Transcript</h3>
-      <div class="transcript">
-        <p *ngFor="let msg of store.messages()"><strong>{{msg.sourceAgent}}:</strong> {{msg.content}}</p>
-        <p *ngIf="store.messages().length === 0"><em>No messages yet.</em></p>
-      </div>
-    </div>
+    <nav class="session-list glass" aria-label="Active interviews">
+      @if (loadError(); as error) {
+        <p class="error" role="alert">{{ error }}</p>
+      }
+      @for (interview of interviews(); track interview.sessionId) {
+        <button
+          type="button"
+          class="session"
+          [class.selected]="interview.sessionId === store.interview()?.sessionId"
+          (click)="store.observe(interview.sessionId)"
+        >
+          <strong>{{ interview.candidateName }}</strong>
+          <span>{{ interview.jobTitle }}</span>
+          <small
+            >{{ interview.status === 'InProgress' ? 'Live' : 'Waiting' }} since
+            {{ interview.createdAtUtc | date: 'HH:mm' }}</small
+          >
+        </button>
+      } @empty {
+        <p>No interviews are running.</p>
+      }
+    </nav>
 
-    <div class="right-pane glass">
-      <h3>Live Code View</h3>
-      <div class="code-view">
-        <pre><code>{{ store.candidateCode() }}</code></pre>
-      </div>
-      
-      <h3>AI Assessment Notes</h3>
-      <div class="assessment">
-        <p>{{ store.assessmentNotes() }}</p>
-      </div>
-      
-      <button class="terminate-btn">
-        <app-icon name="alert-triangle" size="16"></app-icon>
-        <span>Terminate Interview</span>
-      </button>
-    </div>
+    @if (store.interview(); as interview) {
+      <section class="left-pane glass" aria-label="Interview">
+        <h2>{{ interview.candidateName }}</h2>
+        <div class="metrics">
+          <div class="metric">
+            <span class="label">Status</span>
+            <span class="value">{{ interview.status }}</span>
+          </div>
+          <div class="metric">
+            <span class="label">Score</span>
+            <span class="value">{{ interview.evaluation?.compositeScore ?? '–' }}</span>
+          </div>
+          <div class="metric" [class.warning]="interview.strikeCount > 0">
+            <span class="label">Strikes</span>
+            <span class="value">{{ interview.strikeCount }}/{{ interview.configuration.strikeLimit }}</span>
+          </div>
+        </div>
+
+        <h3>Live transcript</h3>
+        <div class="transcript" role="log">
+          @for (message of store.messages(); track $index) {
+            <p [class.internal]="message.audience === 'Recruiters'">
+              <strong>{{ message.speaker }}:</strong> {{ message.content }}
+            </p>
+          } @empty {
+            <p><em>No messages yet.</em></p>
+          }
+        </div>
+      </section>
+
+      <section class="right-pane glass" aria-label="Assessment">
+        <h3>Submitted code</h3>
+        <pre class="code-view"><code>{{ store.code() || 'No code has been submitted.' }}</code></pre>
+
+        <h3>AI assessment notes</h3>
+        <p class="assessment">
+          {{ interview.evaluation?.recommendation || store.summary() || 'Notes appear after the first answer.' }}
+        </p>
+
+        @if (store.error(); as error) {
+          <p class="error" role="alert">{{ error }}</p>
+        }
+        @if (!store.hasEnded()) {
+          <form class="terminate-form" (ngSubmit)="terminate()">
+            <input
+              name="reason"
+              aria-label="Reason for termination"
+              placeholder="Reason"
+              maxlength="500"
+              [(ngModel)]="terminationReason"
+            />
+            <button type="submit" class="terminate-btn" [disabled]="!terminationReason().trim()">
+              <app-icon name="alert-triangle" size="16" />
+              <span>Terminate interview</span>
+            </button>
+          </form>
+        }
+      </section>
+    } @else {
+      <p class="placeholder">
+        {{
+          store.connection() === 'failed'
+            ? 'This interview could not be opened.'
+            : 'Select an interview to follow it live.'
+        }}
+      </p>
+    }
   </main>
 </div>

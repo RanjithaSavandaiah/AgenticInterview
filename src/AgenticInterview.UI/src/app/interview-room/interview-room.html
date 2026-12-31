@@ -1,92 +1,194 @@
 <div class="interview-container">
   <header class="glass header">
     <div class="logo">
-      <span class="logo-icon-wrapper">
-        <app-icon name="logo" size="18" class="brand-logo-icon"></app-icon>
-      </span>
+      <span class="logo-icon-wrapper"><app-icon name="logo" size="18" /></span>
       <span>Agentic Interview</span>
     </div>
     <div class="status">
-      <span class="recording-dot"></span> {{ store.status() === 'InProgress' ? 'Live Interview' : store.status() }}
-      <span class="timer" *ngIf="store.status() === 'InProgress'">{{ store.candidateName() }}</span>
+      @if (store.status() === 'InProgress') {
+        <span class="recording-dot"></span>
+        <span>Live</span>
+      }
+      @if (store.interview(); as interview) {
+        <span class="timer"
+          >{{ interview.candidateName }} · {{ interview.jobTitle }} · up to
+          {{ interview.configuration.durationMinutes }} min</span
+        >
+        @if (interview.strikeCount > 0) {
+          <span class="strikes" role="status"
+            >Warnings: {{ interview.strikeCount }} of {{ interview.configuration.strikeLimit }}</span
+          >
+        }
+      }
+      @if (isStarted() && !store.hasEnded()) {
+        <button type="button" class="finish-btn" (click)="store.finish()">Finish interview</button>
+      }
     </div>
   </header>
 
   <main class="content">
-    <div class="editor-pane glass">
+    <section class="editor-pane glass" aria-label="Code editor">
       <div class="pane-header">
         <span class="pane-title">
-          <app-icon name="code" size="16" class="pane-icon"></app-icon>
-          <span>solution.cs</span>
+          <app-icon name="code" size="16" />
+          <label for="language" class="visually-hidden">Programming language</label>
+          <select id="language" [value]="language()" (change)="language.set($any($event.target).value)">
+            @for (name of languages; track name) {
+              <option>{{ name }}</option>
+            }
+          </select>
         </span>
-        <button class="run-btn" (click)="evaluateCode()">
-          <app-icon name="terminal" size="14"></app-icon>
-          <span>Submit & Evaluate</span>
+        <button type="button" class="run-btn" [disabled]="store.status() !== 'InProgress'" (click)="submitCode()">
+          <app-icon name="terminal" size="14" />
+          <span>Submit code</span>
         </button>
       </div>
-      <ngx-monaco-editor [options]="editorOptions" [ngModel]="store.candidateCode()" (ngModelChange)="store.setCandidateCode($event)" class="monaco-container"></ngx-monaco-editor>
-    </div>
+      @defer (when isStarted()) {
+        <ngx-monaco-editor class="monaco-container" [options]="editorOptions()" [(ngModel)]="code" />
+      }
+    </section>
 
-    <div class="interaction-pane glass">
+    <section class="interaction-pane glass" aria-label="Conversation">
       <div class="video-section">
-        <div class="camera candidate-camera">
-          <video #candidateVideo autoplay muted playsinline [hidden]="!isCameraActive"></video>
-          <div class="placeholder" *ngIf="!isCameraActive">Camera Access Required</div>
+        <div class="camera candidate-camera" [hidden]="isPractice() && !camera.isActive()">
+          <video #candidateVideo autoplay playsinline [muted]="true" [hidden]="!camera.isActive()"></video>
+          @if (!camera.isActive()) {
+            <div class="placeholder">Camera off</div>
+          }
         </div>
         <div class="camera agent-camera">
           <div class="ai-avatar">
             <div class="pulse"></div>
-            <span>AI Interviewer</span>
+            <span>{{ currentInterviewer() }}</span>
+            <small>AI interviewer</small>
           </div>
         </div>
       </div>
 
       <div class="chat-section">
         <div class="messages">
-          <div class="message agent" *ngIf="store.currentQuestion()">
-            <div class="sender">Current Question</div>
-            <div class="text">{{store.currentQuestion()}}</div>
-          </div>
-          
-          <div class="message" *ngFor="let msg of candidateFacingMessages()" [ngClass]="msg.sourceAgent === 'Candidate' ? 'candidate' : 'agent'">
-            <div class="sender">{{msg.sourceAgent}}</div>
-            <div class="text">{{msg.content}}</div>
+          <div class="conversation" role="log" aria-live="polite">
+            @for (message of store.messages(); track $index) {
+              <div class="message" [class]="message.speaker === 'Candidate' ? 'candidate' : 'agent'">
+                <div class="sender">
+                  {{ nameOf(message.speaker) }}
+                  @if (nameOf(message.speaker) !== message.speaker) {
+                    <span class="role">{{ message.speaker }}</span>
+                  }
+                </div>
+                <div class="text">{{ message.content }}</div>
+              </div>
+            }
+            @if (speech.liveCaption(); as caption) {
+              <div class="message candidate caption" aria-hidden="true">{{ caption }}</div>
+            } @else if (store.isThinking()) {
+              <div class="message agent thinking">Thinking about your answer<span>...</span></div>
+            }
           </div>
         </div>
+
         <div class="input-area natural-voice">
-          <div class="voice-status" [class.listening]="isRecording" [class.agent-speaking]="store.isAgentSpeaking()">
+          <div
+            class="voice-status"
+            [class.listening]="speech.isListening()"
+            [class.agent-speaking]="speech.isSpeaking()"
+          >
             <div class="pulse-ring"></div>
-            <span class="status-text">
-              {{ store.isAgentSpeaking() ? 'Agent is speaking...' : (isRecording ? 'Listening (speak your answer)...' : 'Microphone Paused') }}
-            </span>
+            <span class="status-text">{{ voiceStatus() }}</span>
           </div>
-          <button *ngIf="isRecording && !store.isAgentSpeaking()" class="done-speaking-btn" (click)="forceFlushTranscript()" title="Submit your spoken answer now">
-            <app-icon name="check" size="14"></app-icon>
-            <span>Done Answering</span>
-          </button>
+          @if (speech.isListening()) {
+            <button type="button" class="done-speaking-btn" (click)="speech.flush()">
+              <app-icon name="check" size="14" />
+              <span>Done answering</span>
+            </button>
+          }
         </div>
+
+        @if (store.status() === 'InProgress') {
+          <div class="help" role="group" aria-label="Help with the question">
+            <button type="button" (click)="repeatQuestion()">Repeat</button>
+            <button type="button" [disabled]="store.isThinking()" (click)="askForHelp('Clarification')">
+              Rephrase
+            </button>
+            <button type="button" [disabled]="store.isThinking()" (click)="askForHelp('Hint')">Give me a hint</button>
+            <button type="button" [disabled]="store.isThinking()" (click)="askForHelp('Skip')">Skip</button>
+          </div>
+        }
+
+        <form class="text-answer" (ngSubmit)="sendText()">
+          <input
+            name="answer"
+            aria-label="Your answer"
+            placeholder="Or type your answer..."
+            autocomplete="off"
+            maxlength="5000"
+            [(ngModel)]="text"
+          />
+          <button type="submit" class="run-btn" [disabled]="store.status() !== 'InProgress' || !text().trim()">
+            Send
+          </button>
+        </form>
+        @if (store.error(); as error) {
+          <p class="action-error" role="alert">{{ error }}</p>
+        }
+      </div>
+    </section>
+  </main>
+
+  @if (store.hasEnded()) {
+    <div class="permission-overlay">
+      <div class="overlay-card glass" role="dialog" aria-labelledby="result-title">
+        @if (store.status() === 'Terminated') {
+          <h2 id="result-title" class="terminated">Interview terminated</h2>
+          <p>{{ store.interview()?.terminationReason }}</p>
+        } @else {
+          <h2 id="result-title">Interview completed</h2>
+          @if (store.interview()?.evaluation; as evaluation) {
+            <p class="score">{{ evaluation.compositeScore }}<small>/100</small></p>
+            <p>{{ evaluation.recommendation }}</p>
+          } @else {
+            <p>The automatic evaluation is not available for this interview.</p>
+          }
+        }
+        <a class="run-btn" [routerLink]="['/interviews', sessionId()]">See detailed feedback</a>
+        <a [href]="reportUrl()" download>Download report</a>
+        <a routerLink="/start">Start another interview</a>
       </div>
     </div>
-  </main>
-  
-  <div class="permission-overlay" *ngIf="!isInterviewReady">
-    <div class="overlay-card glass" *ngIf="!isCameraActive">
-      <h2>Camera & Microphone Required</h2>
-      <p>This is a proctored AI interview. You must allow access to your camera and microphone to begin the session.</p>
-      <button class="run-btn" (click)="requestPermissions()">Allow Access</button>
+  } @else if (!isStarted()) {
+    <div class="permission-overlay">
+      <div class="overlay-card glass" role="dialog" aria-labelledby="setup-title">
+        @if (isReady()) {
+          <h2 id="setup-title">You're all set!</h2>
+          @if (isPractice()) {
+            <p>
+              This is practice: take your time, ask for a hint whenever you like, and answer by voice or keyboard. Your
+              browser may ask for the microphone. Speech recognition is a service of your browser and may send the sound
+              to its vendor.
+            </p>
+          } @else {
+            <p>
+              Please stay in this window during the interview. Switching tabs, copying and pasting count as warnings,
+              and the third one ends the interview.
+            </p>
+          }
+          @if (store.connection() === 'failed') {
+            <p class="action-error" role="alert">We could not connect to the interview. Please try again.</p>
+          }
+          <button type="button" class="run-btn start-btn" (click)="start()">Start Interview</button>
+        } @else {
+          <h2 id="setup-title">Camera and microphone</h2>
+          <p>This is a proctored interview. Please allow access to your camera and microphone to begin.</p>
+          @if (permissionDenied()) {
+            <p class="action-error" role="alert">
+              Access was denied. Please allow it in the address bar of your browser and try again.
+            </p>
+          }
+          <button type="button" class="run-btn" (click)="allowAccess()">Allow Access</button>
+        }
+      </div>
     </div>
-    
-    <div class="overlay-card glass" *ngIf="isCameraActive">
-      <h2>You're all set!</h2>
-      <p>Camera and microphone are active. Click below when you are ready to begin.</p>
-      <button class="run-btn start-btn" (click)="startLiveInterview()">Start Interview</button>
-    </div>
-  </div>
-
-  <div class="permission-overlay" *ngIf="store.status() === 'Terminated'">
-    <div class="overlay-card glass" style="border: 2px solid #ef4444;">
-      <h2 style="color: #ef4444;">Interview Terminated</h2>
-      <p>This interview has been terminated due to repeated proctoring violations. The session is now closed.</p>
-    </div>
-  </div>
+  } @else if (store.connection() === 'disconnected') {
+    <p class="connection-lost" role="alert">The connection was lost. Please reload the page to continue.</p>
+  }
 </div>

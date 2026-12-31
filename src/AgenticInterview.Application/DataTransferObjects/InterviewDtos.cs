@@ -1,71 +1,54 @@
-using System;
-using System.Collections.Generic;
+using AgenticInterview.Domain.Entities;
 using AgenticInterview.Domain.Enums;
+using AgenticInterview.Domain.ValueObjects;
 
 namespace AgenticInterview.Application.DataTransferObjects;
 
-/// <summary>
-/// DTO representing the result of starting a new interview session.
-/// </summary>
-public record StartInterviewResponse(Guid SessionId, string Status, DateTime StartedAt);
+/// <summary>An interview together with the candidate and role it belongs to.</summary>
+public sealed record InterviewDetails(InterviewSession Session, CandidateProfile Candidate, JobDescriptionProfile Job);
 
-/// <summary>
-/// DTO for the interview status query response.
-/// </summary>
-public record InterviewStatusDto(
+public sealed record InterviewStatusDto(
     Guid SessionId,
     string CandidateName,
     string JobTitle,
     InterviewSessionStatus Status,
-    int CurrentScore,
-    int ProctoringStrikeCount,
-    int QuestionsAsked,
-    DateTime StartedAt,
-    DateTime? EndedAt);
+    int StrikeCount,
+    InterviewConfiguration Configuration,
+    DateTimeOffset? StartedAtUtc,
+    DateTimeOffset? EndedAtUtc,
+    string? TerminationReason,
+    InterviewEvaluation? Evaluation,
+    RecruiterView? RecruiterView);
 
-/// <summary>
-/// DTO for submitting a candidate's answer.
-/// </summary>
-public record SubmitAnswerRequest(Guid SessionId, string Answer);
+/// <summary>Details that are only included when a recruiter asks.</summary>
+public sealed record RecruiterView(string? CandidateCode, string? Summary);
 
-/// <summary>
-/// DTO for submitting candidate code.
-/// </summary>
-public record SubmitCodeRequest(Guid SessionId, string Code, string Language);
-
-/// <summary>
-/// DTO for reporting a proctoring incident.
-/// </summary>
-public record ProctoringIncidentRequest(Guid SessionId, string ViolationType, string? Details);
-
-/// <summary>
-/// DTO for the final interview report.
-/// </summary>
-public record InterviewReportDto(
+public sealed record ActiveInterviewDto(
     Guid SessionId,
     string CandidateName,
     string JobTitle,
-    int FinalScore,
-    string Recommendation,
-    IReadOnlyList<TranscriptEntryDto> Transcript,
-    IReadOnlyList<ProctoringEventDto> ProctoringEvents);
+    InterviewSessionStatus Status,
+    int StrikeCount,
+    DateTimeOffset CreatedAtUtc);
 
-/// <summary>
-/// DTO for a single transcript entry.
-/// </summary>
-public record TranscriptEntryDto(string Speaker, string Content, DateTime Timestamp);
+/// <summary>One line in the history of a candidate.</summary>
+public sealed record InterviewSummaryDto(
+    Guid SessionId,
+    string JobTitle,
+    InterviewSessionStatus Status,
+    InterviewFocus Focus,
+    DateTimeOffset CreatedAtUtc,
+    InterviewEvaluation? Evaluation)
+{
+    public DateTimeOffset DeletedAfterUtc => CreatedAtUtc.AddDays(InterviewSession.RetentionDays);
+}
 
-/// <summary>
-/// DTO for a proctoring event.
-/// </summary>
-public record ProctoringEventDto(string ViolationType, string Details, DateTime OccurredAt);
-
-/// <summary>
-/// DTO for the candidate profile summary.
-/// </summary>
-public record CandidateProfileDto(
-    Guid Id,
-    string FullName,
-    string Email,
-    IReadOnlyList<string> Skills,
-    string? ResumeText);
+/// <summary>Detailed feedback for the candidate after an interview.</summary>
+/// <param name="AgentNotes">What the agents in the background noticed. Empty after an exam.</param>
+public sealed record InterviewDebriefDto(
+    InterviewStatusDto Interview,
+    IReadOnlyList<AnswerReview> Answers,
+    IReadOnlyList<LearningPoint> LearningPoints,
+    DeliveryStatistics Delivery,
+    IReadOnlyList<TranscriptEntry> AgentNotes,
+    DateTimeOffset DeletedAfterUtc);

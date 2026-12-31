@@ -1,45 +1,25 @@
 <div class="page">
-  <!-- Nav -->
-  <nav class="nav glass">
-    <a routerLink="/" class="nav-logo">
-      <span class="logo-icon-wrapper">
-        <app-icon name="logo" size="22" class="brand-logo-icon"></app-icon>
-      </span>
-      <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
-    </a>
-    <div class="nav-links">
-      <a routerLink="/">Home</a>
-      <a routerLink="/guides">Guides</a>
-      <a routerLink="/pricing">Pricing</a>
-      <a routerLink="/contact">Contact</a>
-      <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="nav-creator-badge" title="Created by Ranjitha Savandaiah">
-        <app-icon name="code" size="14"></app-icon>
-        <span>@RanjithaSavandaiah</span>
-      </a>
-    </div>
-  </nav>
+  <app-site-header />
 
   <main class="main-content">
     <!-- Hero -->
     <section class="about-hero">
       <h1>About <span class="gradient-text">Agentic Interview</span></h1>
-      <p class="hero-subtitle">
-        We're building the future of interview preparation using multi-agent AI technology.
-      </p>
+      <p class="hero-subtitle">We're building the future of interview preparation using multi-agent AI technology.</p>
     </section>
 
     <!-- Mission -->
     <section class="section">
       <div class="section-card glass">
         <div class="section-icon-wrapper">
-          <app-icon name="target" size="32"></app-icon>
+          <app-icon name="target" size="32" />
         </div>
         <h2>Our Mission</h2>
         <p>
-          Interview anxiety is one of the biggest barriers to career growth. We believe everyone deserves 
-          access to high-quality interview practice without expensive coaching. 
-          Our mission is to <strong>democratize interview preparation</strong> by making AI-powered mock 
-          interviews accessible to everyone, for free.
+          Interview anxiety is one of the biggest barriers to career growth. We believe everyone deserves access to
+          high-quality interview practice without expensive coaching. Our mission is to
+          <strong>democratize interview preparation</strong> by making AI-powered mock interviews accessible to
+          everyone, for free.
         </p>
       </div>
     </section>
@@ -50,49 +30,61 @@
       <div class="tech-grid">
         <div class="tech-card glass">
           <div class="tech-icon-wrapper">
-            <app-icon name="bot" size="24"></app-icon>
+            <app-icon name="bot" size="24" />
           </div>
           <h3>Multi-Agent Architecture</h3>
           <p>
-            Our system uses multiple specialized AI agents that collaborate: 
-            a <strong>Behavioral Interviewer</strong>, a <strong>Technical Interviewer</strong>, a 
+            Our system uses multiple specialized AI agents that collaborate: a
+            <strong>Behavioral Interviewer</strong>, a <strong>Technical Interviewer</strong>, a
             <strong>Moderator</strong>, and an <strong>Evaluator</strong>, each with dedicated expertise.
           </p>
         </div>
         <div class="tech-card glass">
           <div class="tech-icon-wrapper">
-            <app-icon name="file-search" size="24"></app-icon>
+            <app-icon name="file-search" size="24" />
           </div>
           <h3>Resume-Aware Questions</h3>
           <p>
-            Upload your resume and job description. Our RAG (Retrieval-Augmented Generation) system 
-            analyzes both to generate <strong>tailored questions</strong> specific to your experience 
-            and the role you're applying for.
+            Upload your resume and job description. Our RAG (Retrieval-Augmented Generation) system analyzes both to
+            generate <strong>tailored questions</strong> specific to your experience and the role you're applying for.
           </p>
         </div>
         <div class="tech-card glass">
           <div class="tech-icon-wrapper">
-            <app-icon name="mic" size="24"></app-icon>
+            <app-icon name="mic" size="24" />
           </div>
           <h3>Natural Voice Interaction</h3>
           <p>
-            Speak naturally during your interview. Our speech-to-text and text-to-speech pipeline 
-            creates a <strong>realistic conversation</strong> that feels like a real interview, 
-            helping you build confidence.
+            Speak naturally during your interview. Our speech-to-text and text-to-speech pipeline creates a
+            <strong>realistic conversation</strong> that feels like a real interview, helping you build confidence.
           </p>
         </div>
         <div class="tech-card glass">
           <div class="tech-icon-wrapper">
-            <app-icon name="bar-chart" size="24"></app-icon>
+            <app-icon name="bar-chart" size="24" />
           </div>
           <h3>Adaptive Difficulty</h3>
           <p>
-            Questions dynamically adjust to your skill level. Answer well and the AI increases 
-            complexity, or provides helpful follow-ups when needed.
+            Questions dynamically adjust to your skill level. Answer well and the AI increases complexity, or provides
+            helpful follow-ups when needed.
           </p>
         </div>
       </div>
     </section>
+
+    <section class="section">
+      <div class="section-card glass">
+        <h2>How we write our guides</h2>
+        <p>
+          The guides and questions are written for people who prepare for a real interview. AI tools help with drafting.
+          We check facts and code before publishing, mark examples as examples, and do not quote studies or numbers
+          without a source. If you find a mistake, please <a routerLink="/contact">tell us</a>: we correct it and show
+          the date of the update.
+        </p>
+      </div>
+    </section>
+
+    <app-ad-banner />
 
     <!-- Values -->
     <section class="section">
@@ -100,28 +92,28 @@
       <div class="values-grid">
         <div class="value">
           <span class="value-icon-wrapper">
-            <app-icon name="gift" size="24" class="value-icon"></app-icon>
+            <app-icon name="gift" size="24" class="value-icon" />
           </span>
           <h3>Free Access</h3>
           <p>Core interview practice is free forever. No paywalls on learning.</p>
         </div>
         <div class="value">
           <span class="value-icon-wrapper">
-            <app-icon name="shield-check" size="24" class="value-icon"></app-icon>
+            <app-icon name="shield-check" size="24" class="value-icon" />
           </span>
           <h3>Privacy First</h3>
-          <p>Your resume and interview data are yours. We never sell or share your personal information.</p>
+          <p>Contact details are removed before the AI reads your resume, and interviews are deleted after 30 days.</p>
         </div>
         <div class="value">
           <span class="value-icon-wrapper">
-            <app-icon name="scale" size="24" class="value-icon"></app-icon>
+            <app-icon name="scale" size="24" class="value-icon" />
           </span>
           <h3>Fair Evaluation</h3>
-          <p>Our AI is designed to evaluate objectively, reducing the biases present in human interviews.</p>
+          <p>Scores come with reasons and quotes, so you can judge them yourself. Accent and grammar are not rated.</p>
         </div>
         <div class="value">
           <span class="value-icon-wrapper">
-            <app-icon name="globe" size="24" class="value-icon"></app-icon>
+            <app-icon name="globe" size="24" class="value-icon" />
           </span>
           <h3>Open to Everyone</h3>
           <p>Whether you are a student, career changer, or senior professional, our platform is built for you.</p>
@@ -133,36 +125,47 @@
     <section class="section creator-section">
       <div class="creator-card glass">
         <div class="creator-avatar-wrapper">
-          <img src="assets/ranjitha.png" alt="Ranjitha Savandaiah" class="creator-avatar" />
+          <img src="assets/ranjitha.webp" alt="Ranjitha Savandaiah" class="creator-avatar" />
           <div class="creator-glow"></div>
         </div>
         <div class="creator-info">
           <div class="creator-pill">
-            <app-icon name="sparkles" size="12"></app-icon>
+            <app-icon name="sparkles" size="12" />
             <span>The Creator Behind The Platform</span>
           </div>
           <h2 class="creator-name">Ranjitha Savandaiah</h2>
           <p class="creator-title">Full-Stack & AI Systems Architect</p>
           <p class="creator-bio">
-            Built AgenticInterview to solve the lack of realistic, high-fidelity AI mock interview tools. 
-            By designing an autonomous multi-agent architecture with .NET 10, Angular 21, and Microsoft Agent Framework, 
-            the platform orchestrates real-time behavioral and technical rounds, audio synthesis, live Monaco code sandboxing, and instant proctoring analytics.
+            Built AgenticInterview to solve the lack of realistic, high-fidelity AI mock interview tools. By designing
+            an autonomous multi-agent architecture with .NET 11, Angular 22, and Microsoft Agent Framework, the platform
+            orchestrates real-time behavioral and technical rounds, audio synthesis, live Monaco code sandboxing, and
+            instant proctoring analytics.
           </p>
           <div class="creator-skills">
-            <span class="skill-tag">.NET 10 Web API</span>
-            <span class="skill-tag">Angular 21</span>
+            <span class="skill-tag">.NET 11 Web API</span>
+            <span class="skill-tag">Angular 22</span>
             <span class="skill-tag">Multi-Agent AI</span>
             <span class="skill-tag">SignalR Streaming</span>
             <span class="skill-tag">SQLite / EF Core</span>
             <span class="skill-tag">QuestPDF</span>
           </div>
           <div class="creator-links">
-            <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="btn-creator btn-linkedin">
-              <app-icon name="user" size="16"></app-icon>
+            <a
+              href="https://www.linkedin.com/in/ranjitha-savandaiah"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-creator btn-linkedin"
+            >
+              <app-icon name="user" size="16" />
               <span>Connect on LinkedIn</span>
             </a>
-            <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="btn-creator btn-github">
-              <app-icon name="code" size="16"></app-icon>
+            <a
+              href="https://github.com/RanjithaSavandaiah"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-creator btn-github"
+            >
+              <app-icon name="code" size="16" />
               <span>View GitHub Profile</span>
             </a>
           </div>
@@ -176,34 +179,10 @@
       <p>Start your first mock interview in under 2 minutes.</p>
       <a routerLink="/register" class="btn btn-primary btn-lg">
         <span>Get Started Free</span>
-        <app-icon name="arrow-right" size="18" class="btn-icon"></app-icon>
+        <app-icon name="arrow-right" size="18" class="btn-icon" />
       </a>
     </section>
 
-    <!-- Footer -->
-    <footer class="footer">
-      <div class="footer-links">
-        <a routerLink="/">Home</a>
-        <a routerLink="/guides">Guides</a>
-        <a routerLink="/about" class="active">About</a>
-        <a routerLink="/pricing">Pricing</a>
-        <a routerLink="/contact">Contact</a>
-        <a routerLink="/privacy-policy">Privacy Policy</a>
-        <a routerLink="/terms">Terms of Service</a>
-      </div>
-      <div class="footer-bottom">
-        <p class="footer-copy">&copy; 2026 AgenticInterview. Engineered with ❤️ by <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="creator-link">Ranjitha Savandaiah</a>.</p>
-        <div class="footer-social-links">
-          <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
-            <app-icon name="code" size="15"></app-icon>
-            <span>GitHub</span>
-          </a>
-          <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
-            <app-icon name="user" size="15"></app-icon>
-            <span>LinkedIn</span>
-          </a>
-        </div>
-      </div>
-    </footer>
+    <app-site-footer />
   </main>
 </div>

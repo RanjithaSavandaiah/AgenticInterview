@@ -51,9 +51,15 @@
 }
 
 @keyframes pulse {
-  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-  70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  0% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  }
 }
 
 .content {
@@ -129,7 +135,7 @@
 .video-section {
   display: flex;
   gap: 16px;
-  height: 200px;
+  height: 150px;
 }
 
 .camera {
@@ -142,6 +148,14 @@
   position: relative;
   overflow: hidden;
   border: 1px solid var(--border);
+}
+
+.camera[hidden] {
+  display: none;
+}
+
+.ai-avatar small {
+  color: var(--text-secondary);
 }
 
 .placeholder {
@@ -159,33 +173,48 @@
 .ai-avatar .pulse {
   width: 60px;
   height: 60px;
-  background: radial-gradient(circle, var(--accent) 0%, rgba(109,40,217,0) 70%);
+  background: radial-gradient(circle, var(--accent) 0%, rgba(109, 40, 217, 0) 70%);
   border-radius: 50%;
   animation: breathe 3s infinite ease-in-out;
 }
 
 @keyframes breathe {
-  0%, 100% { transform: scale(1); opacity: 0.5; }
-  50% { transform: scale(1.5); opacity: 1; }
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.5);
+    opacity: 1;
+  }
 }
 
 .chat-section {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: rgba(0,0,0,0.2);
+  background: rgba(0, 0, 0, 0.2);
   border-radius: 8px;
   border: 1px solid var(--border);
   overflow: hidden;
 }
 
+/* A reversed container is anchored at its end, so the newest message stays in view. */
 .messages {
   flex: 1;
+  display: flex;
+  flex-direction: column-reverse;
+  min-height: 0;
   padding: 16px;
   overflow-y: auto;
+}
+
+.conversation {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  margin-bottom: auto;
 }
 
 .message {
@@ -335,18 +364,216 @@
 }
 
 .agent-speaking .status-text {
-  color: var(--accent-hover);
+  color: #c4b5fd;
 }
 
 @keyframes pulse-green {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-  70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
 }
 
 @keyframes pulse-purple {
-  0% { box-shadow: 0 0 0 0 rgba(109, 40, 217, 0.7); }
-  70% { box-shadow: 0 0 0 8px rgba(109, 40, 217, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(109, 40, 217, 0); }
+  0% {
+    box-shadow: 0 0 0 0 rgba(109, 40, 217, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(109, 40, 217, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(109, 40, 217, 0);
+  }
 }
 
+.strikes {
+  color: #fbbf24;
+}
+
+.finish-btn {
+  padding: 0.35rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.run-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.text-answer {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.text-answer input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.action-error,
+.terminated {
+  color: var(--error);
+}
+
+.message .text {
+  white-space: pre-wrap;
+}
+
+.overlay-card .score {
+  margin: 0;
+  color: var(--success);
+  font-size: 3rem;
+  font-weight: 700;
+}
+
+.score small {
+  font-size: 1.25rem;
+}
+
+.overlay-card a {
+  display: inline-block;
+  margin: 0.5rem;
+  color: #a78bfa;
+  text-decoration: none;
+}
+
+.overlay-card a.run-btn {
+  color: white;
+}
+
+.connection-lost {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 0.75rem;
+  background: var(--error);
+  text-align: center;
+}
+
+.role {
+  margin-left: 0.35rem;
+  font-weight: 400;
+}
+
+.caption,
+.thinking {
+  opacity: 0.75;
+  font-style: italic;
+}
+
+.thinking span {
+  animation: blink 1.4s infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+}
+
+.help button,
+.pane-title select {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.help button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 900px) {
+  .interview-container {
+    height: auto;
+    min-height: 100dvh;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .status {
+    flex-wrap: wrap;
+    font-size: 0.85rem;
+  }
+
+  .content {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* The conversation matters most, so it comes before the editor. */
+  .interaction-pane {
+    order: -1;
+    padding: 8px;
+  }
+
+  .video-section {
+    gap: 8px;
+    height: 120px;
+  }
+
+  .ai-avatar {
+    gap: 4px;
+  }
+
+  .ai-avatar .pulse {
+    width: 40px;
+    height: 40px;
+  }
+
+  .chat-section {
+    height: 60dvh;
+    flex: none;
+  }
+
+  .editor-pane {
+    flex: none;
+    height: 60dvh;
+  }
+
+  .overlay-card {
+    margin: 1rem;
+    padding: 1.5rem;
+  }
+}

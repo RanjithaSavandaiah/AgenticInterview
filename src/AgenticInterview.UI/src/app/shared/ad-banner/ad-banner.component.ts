@@ -1,42 +1,54 @@
-import { Component, Input, OnInit, inject, AfterViewInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, DOCUMENT, afterNextRender, afterRenderEffect, inject, input, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 
-declare var window: any;
+const CLIENT = 'ca-pub-1773214213114642';
+const SCRIPT = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${CLIENT}`;
 
+/**
+ * An AdSense unit for visitors and free accounts. Google only allows ads next to real content, so it belongs in
+ * articles and overviews, but never into forms, the interview room or other tools.
+ */
 @Component({
   selector: 'app-ad-banner',
-  standalone: true,
-  imports: [CommonModule],
   templateUrl: './ad-banner.component.html',
-  styleUrls: ['./ad-banner.component.css']
+  styleUrl: './ad-banner.component.css',
 })
-export class AdBannerComponent implements OnInit, AfterViewInit {
-  /** Your Google AdSense publisher ID */
-  @Input() adClient = 'ca-pub-1773214213114642';
-  /** The specific ad unit slot ID (Interview_Setup_Banner) */
-  @Input() adSlot = '4284254117';
-  /** Ad format: 'auto', 'rectangle', 'horizontal' */
-  @Input() adFormat = 'auto';
+export class AdBannerComponent {
+  private readonly document = inject(DOCUMENT);
+  private readonly auth = inject(AuthService);
 
-  private auth = inject(AuthService);
-  shouldShow = false;
+  readonly adSlot = input('4284254117');
 
-  ngOnInit() {
-    // Only show ads to free-tier users and ensure valid numeric adSlot
-    if (!this.adSlot || !/^\d+$/.test(this.adSlot)) {
-      this.adSlot = '4284254117';
-    }
-    this.shouldShow = this.auth.showAds();
+  protected readonly client = CLIENT;
+
+  protected readonly isVisible = signal(false);
+
+  constructor() {
+    afterNextRender(async () => {
+      // Whether somebody pays for not seeing ads is only known once the session has been checked.
+      await this.auth.ready;
+      this.isVisible.set(this.auth.showAds());
+    });
+
+    // The script of Google fails if a request comes before its element is on the page, or after it has gone.
+    afterRenderEffect(() => {
+      if (this.isVisible()) {
+        this.requestAd();
+      }
+    });
   }
 
-  ngAfterViewInit() {
-    if (!this.shouldShow) return;
-    // Push the ad to AdSense for rendering
-    try {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch (e) {
-      console.warn('AdSense not loaded:', e);
+  private requestAd(): void {
+    // Loaded with the first ad instead of on every page: tools stay fast and free of advertising scripts.
+    if (!this.document.querySelector(`script[src="${SCRIPT}"]`)) {
+      const script = this.document.createElement('script');
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.src = SCRIPT;
+      this.document.head.append(script);
     }
+
+    const ads = window as unknown as { adsbygoogle?: object[] };
+    (ads.adsbygoogle ??= []).push({});
   }
 }

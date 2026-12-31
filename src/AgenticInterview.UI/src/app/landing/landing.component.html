@@ -1,39 +1,15 @@
 <div class="landing-page">
-  <!-- Navigation -->
-  <nav class="nav glass">
-    <a routerLink="/" class="nav-logo">
-      <span class="logo-icon-wrapper">
-        <app-icon name="logo" size="22" class="brand-logo-icon"></app-icon>
-      </span>
-      <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
-    </a>
-    <div class="nav-links">
-      <a href="#features">Features</a>
-      <a href="#how-it-works">How It Works</a>
-      <a routerLink="/guides">Guides</a>
-      <a routerLink="/pricing">Pricing</a>
-      <a routerLink="/about">About</a>
-      <a routerLink="/contact">Contact</a>
-      <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="nav-creator-badge" title="Created by Ranjitha Savandaiah">
-        <app-icon name="code" size="14"></app-icon>
-        <span>@RanjithaSavandaiah</span>
-      </a>
-      <ng-container *ngIf="!auth.isLoggedIn()">
-        <a routerLink="/login" class="nav-btn nav-btn-outline">Sign In</a>
-        <a routerLink="/register" class="nav-btn nav-btn-primary">Get Started Free</a>
-      </ng-container>
-      <ng-container *ngIf="auth.isLoggedIn()">
-        <a routerLink="/start" class="nav-btn nav-btn-primary">Start Interview</a>
-      </ng-container>
-    </div>
-  </nav>
+  <app-site-header>
+    <a routerLink="/" fragment="features">Features</a>
+    <a routerLink="/" fragment="how-it-works">How It Works</a>
+  </app-site-header>
 
   <!-- Hero Section -->
   <section class="hero">
     <div class="hero-glow"></div>
     <div class="hero-content">
       <div class="hero-badge">
-        <app-icon name="sparkles" size="14" class="badge-icon"></app-icon>
+        <app-icon name="sparkles" size="14" class="badge-icon" />
         <span>Powered by Multi-Agent AI</span>
       </div>
       <h1 class="hero-title">
@@ -41,86 +17,48 @@
         <span class="gradient-text">AI-Powered Mock Interviews</span>
       </h1>
       <p class="hero-subtitle">
-        Upload your resume and job description. Our advanced multi-agent AI system conducts realistic, 
-        adaptive interviews with real-time feedback, proctoring, and detailed evaluation reports.
+        Talk to interviewers who have read your resume, pick up on what you say and ask the next logical question.
+        Afterwards you see for every answer what worked and how it could be stronger.
       </p>
       <div class="hero-actions">
         <a [routerLink]="auth.isLoggedIn() ? '/start' : '/register'" class="btn btn-primary btn-lg">
           <span>Start Free Interview</span>
-          <app-icon name="arrow-right" size="18" class="btn-icon"></app-icon>
+          <app-icon name="arrow-right" size="18" class="btn-icon" />
         </a>
-        <a href="#how-it-works" class="btn btn-ghost btn-lg">See How It Works</a>
+        <a routerLink="/demo/live" class="btn btn-ghost btn-lg">Watch the Agents Work</a>
       </div>
       <div class="hero-stats">
         <div class="stat">
-          <span class="stat-number">10K+</span>
-          <span class="stat-label">Mock Interviews</span>
+          <span class="stat-number">8</span>
+          <span class="stat-label">Specialized AI Agents</span>
         </div>
         <div class="stat-divider"></div>
         <div class="stat">
-          <span class="stat-number">95%</span>
-          <span class="stat-label">Satisfaction</span>
+          <span class="stat-number">3</span>
+          <span class="stat-label">Free Interviews a Day</span>
         </div>
         <div class="stat-divider"></div>
         <div class="stat">
-          <span class="stat-number">Free</span>
-          <span class="stat-label">To Start</span>
+          <span class="stat-number">PDF</span>
+          <span class="stat-label">Evaluation Report</span>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Ad Banner (free users only) -->
-  <app-ad-banner adSlot="4284254117" adFormat="horizontal"></app-ad-banner>
-
   <!-- Features Section -->
   <section id="features" class="features-section">
     <h2 class="section-title">Why <span class="gradient-text">Agentic Interview</span>?</h2>
-    <p class="section-subtitle">Our multi-agent AI system simulates a real interview experience</p>
-    
+    <p class="section-subtitle">Made to feel like a conversation, and to teach you something</p>
+
     <div class="features-grid">
-      <div class="feature-card glass">
-        <div class="feature-icon-wrapper">
-          <app-icon name="bot" size="24"></app-icon>
+      @for (feature of features; track feature.title) {
+        <div class="feature-card glass">
+          <div class="feature-icon-wrapper"><app-icon [name]="feature.icon" size="24" /></div>
+          <h3>{{ feature.title }}</h3>
+          <p>{{ feature.text }}</p>
         </div>
-        <h3>Adaptive AI Interviewer</h3>
-        <p>Questions adapt to your skill level in real-time. Technical, behavioral, and coding challenges powered by multiple specialized AI agents.</p>
-      </div>
-      <div class="feature-card glass">
-        <div class="feature-icon-wrapper">
-          <app-icon name="mic" size="24"></app-icon>
-        </div>
-        <h3>Voice-Powered Interaction</h3>
-        <p>Speak naturally. Integrated speech-to-text and text-to-speech creates a realistic conversation flow.</p>
-      </div>
-      <div class="feature-card glass">
-        <div class="feature-icon-wrapper">
-          <app-icon name="shield-check" size="24"></app-icon>
-        </div>
-        <h3>Proctored Environment</h3>
-        <p>Practice in realistic conditions with tab-switch detection, face monitoring, and copy-paste tracking.</p>
-      </div>
-      <div class="feature-card glass">
-        <div class="feature-icon-wrapper">
-          <app-icon name="code" size="24"></app-icon>
-        </div>
-        <h3>Live Code Editor</h3>
-        <p>Write and submit code in a built-in Monaco editor. Get real-time evaluation and feedback on your coding solutions.</p>
-      </div>
-      <div class="feature-card glass">
-        <div class="feature-icon-wrapper">
-          <app-icon name="bar-chart" size="24"></app-icon>
-        </div>
-        <h3>Detailed Report</h3>
-        <p>Receive a comprehensive PDF report with scores, strengths, areas for improvement, and a hiring recommendation.</p>
-      </div>
-      <div class="feature-card glass">
-        <div class="feature-icon-wrapper">
-          <app-icon name="target" size="24"></app-icon>
-        </div>
-        <h3>Job-Specific Prep</h3>
-        <p>Upload the target job description to tailor questions for the specific role requirements and tech stack.</p>
-      </div>
+      }
     </div>
   </section>
 
@@ -128,82 +66,61 @@
   <section id="how-it-works" class="how-section">
     <h2 class="section-title">How It Works</h2>
     <p class="section-subtitle">Three simple steps to your mock interview</p>
-    
+
     <div class="steps">
       <div class="step">
         <div class="step-number">1</div>
         <div class="step-icon-wrapper">
-          <app-icon name="file-up" size="24"></app-icon>
+          <app-icon name="file-up" size="24" />
         </div>
         <h3>Upload Documents</h3>
-        <p>Upload your resume and the job description for the role you're targeting.</p>
+        <p>Upload or paste your resume and the job description, and choose what you want to practice.</p>
       </div>
       <div class="step-arrow">
-        <app-icon name="arrow-right" size="20"></app-icon>
+        <app-icon name="arrow-right" size="20" />
       </div>
       <div class="step">
         <div class="step-number">2</div>
         <div class="step-icon-wrapper">
-          <app-icon name="mic" size="24"></app-icon>
+          <app-icon name="mic" size="24" />
         </div>
         <h3>Take the Interview</h3>
-        <p>Adaptive interview questions dynamically adjust to your responses and code submissions.</p>
+        <p>Answer by voice or keyboard. Ask for a hint or skip a question, as you could with a person.</p>
       </div>
       <div class="step-arrow">
-        <app-icon name="arrow-right" size="20"></app-icon>
+        <app-icon name="arrow-right" size="20" />
       </div>
       <div class="step">
         <div class="step-number">3</div>
         <div class="step-icon-wrapper">
-          <app-icon name="line-chart" size="24"></app-icon>
+          <app-icon name="line-chart" size="24" />
         </div>
-        <h3>Get Your Report</h3>
-        <p>Download a detailed evaluation report with scores, feedback, and improvement areas.</p>
+        <h3>Learn from it</h3>
+        <p>Read feedback on every answer. The next interview comes back to what was difficult.</p>
       </div>
     </div>
   </section>
 
-  <!-- Pricing Section -->
-  <section id="pricing" class="pricing-section">
-    <h2 class="section-title">Simple, Transparent Pricing</h2>
-    <p class="section-subtitle">Start free, upgrade when you're ready</p>
-    
-    <div class="pricing-cards">
-      <div class="pricing-card glass">
-        <div class="plan-name">Free</div>
-        <div class="plan-price"><span class="price-amount">$0</span><span class="price-period">/forever</span></div>
-        <ul class="plan-features">
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> 3 mock interviews per day</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Technical & behavioral questions</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Voice interaction</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Live code editor</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Basic evaluation report</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Proctored environment</li>
-          <li class="muted"><app-icon name="x" size="15" class="icon-x"></app-icon> Ad-free experience</li>
-          <li class="muted"><app-icon name="x" size="15" class="icon-x"></app-icon> Extended interview duration</li>
-        </ul>
-        <a [routerLink]="auth.isLoggedIn() ? '/start' : '/register'" class="btn btn-outline">Get Started Free</a>
-      </div>
+  <app-ad-banner />
 
-      <div class="pricing-card glass featured">
-        <div class="popular-badge">
-          <app-icon name="zap" size="12" class="badge-zap"></app-icon>
-          <span>Most Popular</span>
-        </div>
-        <div class="plan-name">Pro</div>
-        <div class="plan-price"><span class="price-amount">$9</span><span class="price-period">/month</span></div>
-        <ul class="plan-features">
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Unlimited mock interviews</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Technical & behavioral questions</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Voice interaction</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Live code editor</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>Detailed</strong> evaluation report</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> Proctored environment</li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>No ads</strong></li>
-          <li><app-icon name="check" size="16" class="icon-check"></app-icon> <strong>60-minute</strong> interviews</li>
-        </ul>
-        <a routerLink="/pricing" class="btn btn-primary">Upgrade to Pro</a>
-      </div>
+  <!-- Learning Section -->
+  <section class="features-section">
+    <h2 class="section-title">Learn before you practice</h2>
+    <p class="section-subtitle">Free guides and questions, without an account</p>
+    <div class="features-grid">
+      @for (guide of guides; track guide.slug) {
+        <a class="feature-card glass" [routerLink]="['/guides', guide.slug]">
+          <h3>{{ guide.title }}</h3>
+          <p>{{ guide.summary }}</p>
+        </a>
+      }
+      <a class="feature-card glass" routerLink="/questions">
+        <h3>Interview questions with answers</h3>
+        <p>
+          Questions on C#, Angular, SQL, algorithms, system design, cloud, AI and behavior. Each one shows what the
+          interviewer wants to know and which follow-ups to expect.
+        </p>
+      </a>
     </div>
   </section>
 
@@ -211,35 +128,45 @@
   <section class="creator-section">
     <div class="creator-card glass">
       <div class="creator-avatar-wrapper">
-        <img src="assets/ranjitha.png" alt="Ranjitha Savandaiah" class="creator-avatar" />
+        <img src="assets/ranjitha.webp" alt="Ranjitha Savandaiah" class="creator-avatar" />
         <div class="creator-glow"></div>
       </div>
       <div class="creator-info">
         <div class="creator-pill">
-          <app-icon name="sparkles" size="12"></app-icon>
+          <app-icon name="sparkles" size="12" />
           <span>Meet the Creator</span>
         </div>
         <h2 class="creator-name">Ranjitha Savandaiah</h2>
         <p class="creator-title">AI & Full-Stack Systems Engineer</p>
         <p class="creator-bio">
-          I engineered AgenticInterview to transform technical interview preparation into an autonomous, 
-          accessible, and bias-free experience. Powered by a multi-agent orchestration architecture on .NET 10 
-          and Angular 21 with real-time proctoring, live code evaluation, and speech AI.
+          I engineered AgenticInterview to transform technical interview preparation into an experience that is open to
+          everyone. Powered by a multi-agent orchestration architecture on .NET 11 and Angular 22 with real-time
+          proctoring, live code evaluation, and speech AI.
         </p>
         <div class="creator-skills">
-          <span class="skill-tag">.NET 10</span>
-          <span class="skill-tag">Angular 21</span>
+          <span class="skill-tag">.NET 11</span>
+          <span class="skill-tag">Angular 22</span>
           <span class="skill-tag">Multi-Agent AI</span>
           <span class="skill-tag">Microsoft Agent Framework</span>
           <span class="skill-tag">SignalR</span>
         </div>
         <div class="creator-links">
-          <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="btn-creator btn-linkedin">
-            <app-icon name="user" size="16"></app-icon>
+          <a
+            href="https://www.linkedin.com/in/ranjitha-savandaiah"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-creator btn-linkedin"
+          >
+            <app-icon name="user" size="16" />
             <span>Connect on LinkedIn</span>
           </a>
-          <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="btn-creator btn-github">
-            <app-icon name="code" size="16"></app-icon>
+          <a
+            href="https://github.com/RanjithaSavandaiah"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-creator btn-github"
+          >
+            <app-icon name="code" size="16" />
             <span>View on GitHub</span>
           </a>
         </div>
@@ -247,41 +174,5 @@
     </div>
   </section>
 
-  <!-- Footer -->
-  <footer class="footer">
-    <div class="footer-content">
-      <div class="footer-brand">
-        <div class="footer-logo">
-          <span class="logo-icon-wrapper">
-            <app-icon name="logo" size="20" class="brand-logo-icon"></app-icon>
-          </span>
-          <span class="logo-text">Agentic<span class="logo-accent">Interview</span></span>
-        </div>
-        <p class="footer-desc">Autonomous multi-agent mock interviews engineered to help you land your dream job.</p>
-      </div>
-      <div class="footer-links">
-        <a href="#features">Features</a>
-        <a href="#how-it-works">How It Works</a>
-        <a routerLink="/guides">Guides</a>
-        <a routerLink="/pricing">Pricing</a>
-        <a routerLink="/about">About</a>
-        <a routerLink="/contact">Contact</a>
-        <a routerLink="/privacy-policy">Privacy Policy</a>
-        <a routerLink="/terms">Terms of Service</a>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <p>&copy; 2026 AgenticInterview. Engineered with ❤️ by <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="creator-link">Ranjitha Savandaiah</a>.</p>
-      <div class="footer-social-links">
-        <a href="https://github.com/RanjithaSavandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
-          <app-icon name="code" size="15"></app-icon>
-          <span>GitHub</span>
-        </a>
-        <a href="https://www.linkedin.com/in/ranjitha-savandaiah" target="_blank" rel="noopener noreferrer" class="social-link">
-          <app-icon name="user" size="15"></app-icon>
-          <span>LinkedIn</span>
-        </a>
-      </div>
-    </div>
-  </footer>
+  <app-site-footer />
 </div>

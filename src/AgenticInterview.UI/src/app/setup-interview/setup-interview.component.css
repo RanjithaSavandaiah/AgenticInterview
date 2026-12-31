@@ -3,7 +3,9 @@
   box-sizing: border-box;
 }
 
-*, *:before, *:after {
+*,
+*:before,
+*:after {
   box-sizing: inherit;
 }
 
@@ -79,7 +81,7 @@ h1 {
 }
 
 .upload-box p {
-  color: #64748b;
+  color: #9aa4b2;
   font-size: 0.9rem;
   margin-bottom: 1.5rem;
 }
@@ -158,8 +160,12 @@ h1 {
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .error-message {
@@ -214,3 +220,74 @@ h1 {
   text-decoration: underline;
 }
 
+.back,
+.privacy a {
+  color: #a78bfa;
+}
+
+.privacy {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+h2 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+.upload-box h2 {
+  margin: 0;
+}
+
+.source {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.source button {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: #cbd5e1;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.source button[aria-pressed='true'] {
+  border-color: #a78bfa;
+  background: rgba(167, 139, 250, 0.15);
+}
+
+.upload-box textarea,
+.upload-box input:not([type='file']),
+.options select {
+  width: 100%;
+  margin: 0.3rem 0 0.6rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.25rem 1rem;
+}
+
+.options label {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.remaining-badge {
+  justify-content: center;
+  gap: 0.5rem;
+}

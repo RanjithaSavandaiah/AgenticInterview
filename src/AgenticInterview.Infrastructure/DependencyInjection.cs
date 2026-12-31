@@ -1,15 +1,17 @@
 using AgenticInterview.Application.Abstractions;
-using AgenticInterview.Infrastructure.ArtificialIntelligence;
-using AgenticInterview.Infrastructure.DocumentIntelligence;
-using AgenticInterview.Infrastructure.Observability;
-using AgenticInterview.Infrastructure.Persistence;
-using AgenticInterview.Infrastructure.Services;
 using AgenticInterview.Domain.Interfaces;
+using AgenticInterview.Infrastructure.ArtificialIntelligence;
+using AgenticInterview.Infrastructure.Documents;
+using AgenticInterview.Infrastructure.Observability;
+using AgenticInterview.Infrastructure.Options;
+using AgenticInterview.Infrastructure.Persistence;
+using AgenticInterview.Infrastructure.Reports;
+using AgenticInterview.Infrastructure.Security;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.AI;
-using Microsoft.SemanticKernel;
+using Microsoft.Extensions.Options;
 
 namespace AgenticInterview.Infrastructure;
 
@@ -17,43 +19,49 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        // Register IMemoryCache (built-in, zero external dependencies)
-        services.AddMemoryCache(options =>
-        {
-            options.SizeLimit = 1024; // Bounded cache to prevent unbounded memory growth
-        });
+        services.AddOptions<DatabaseOptions>()
+            .BindConfiguration(DatabaseOptions.SectionName)
+            .BindConfiguration(DatabaseOptions.ConnectionStringsSection)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddOptions<AccessOptions>().BindConfiguration(AccessOptions.SectionName);
 
-        // Register OpenTelemetry Observability (Traces, Metrics, GenAI Semantic Conventions)
-        services.AddInterviewObservability(configuration);
-
-        services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseSqlite(configuration.GetConnectionString("DefaultConnection"))
-                   .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
+        services.AddDatabase(configuration.GetValue<DatabaseProvider>($"{DatabaseOptions.SectionName}:{nameof(DatabaseOptions.Provider)}"));
+        services.AddHostedService<DatabaseInitializer>();
+        services.AddDataProtection().PersistKeysToDbContext<ApplicationDbContext>();
 
         services.AddScoped(typeof(IRepository<>), typeof(EfRepository<>));
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IInterviewRepository, InterviewRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-        services.AddScoped<IDocumentIntelligenceService, DocumentIntelligenceService>();
+        // Uses an IDistributedCache as second level as soon as one is registered.
+        services.AddHybridCache();
+        services.AddSingleton<IQuestionBank, QuestionBank>();
 
-        var geminiKey = configuration["AI:GeminiApiKey"] ?? string.Empty;
-        var groqKey = configuration["AI:GroqApiKey"] ?? string.Empty;
-        var geminiModel = configuration["AI:GeminiModel"] ?? "gemini-2.5-flash";
-        var groqModel = configuration["AI:GroqModel"] ?? "openai/gpt-oss-120b";
-        
-        services.AddAiChatClients(geminiKey, groqKey, geminiModel, groqModel);
-        services.AddAiEmbeddingGenerators(geminiKey);
-        
-        var vectorDbConnStr = configuration.GetConnectionString("VectorDbConnection") ?? "Data Source=vectorstore.db";
-        services.AddVectorStore(vectorDbConnStr);
-        
+        services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddSingleton<IDocumentTextExtractor, DocumentTextExtractor>();
+        services.AddSingleton<IReportRenderer, PdfReportRenderer>();
 
-        services.AddScoped<IResumeRagService, AgenticInterview.Infrastructure.RetrievalAugmentedGeneration.ResumeRagService>();
-        services.AddScoped<ICachedQuestionBankService, CachedQuestionBankService>();
-        services.AddTransient<AgenticInterview.Infrastructure.PromptOptimization.InterviewPromptOptimizer>();
-        
-        services.AddScoped<IReportGenerator, AgenticInterview.Infrastructure.ReportGeneration.PdfReportGenerator>();
-        services.AddTransient<Kernel>();
-
+        services.AddArtificialIntelligence();
+        services.AddObservability(configuration);
         return services;
     }
+
+    private static void AddDatabase(this IServiceCollection services, DatabaseProvider provider)
+    {
+        if (provider == DatabaseProvider.Postgres)
+        {
+            // Managed databases drop connections during maintenance and take a moment to wake up.
+            services.AddDbContext<ApplicationDbContext, PostgresDbContext>((services, options) =>
+                options.UseNpgsql(ConnectionString(services), postgres => postgres.EnableRetryOnFailure()));
+        }
+        else
+        {
+            services.AddDbContext<ApplicationDbContext>((provider, options) => options.UseSqlite(ConnectionString(provider)));
+        }
+    }
+
+    private static string ConnectionString(IServiceProvider provider) =>
+        provider.GetRequiredService<IOptions<DatabaseOptions>>().Value.DefaultConnection;
 }

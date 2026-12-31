@@ -1,0 +1,55 @@
+<app-site-header />
+
+<main>
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a routerLink="/questions">Interview questions</a></nav>
+  <h1>{{ topic().title }}: interview questions and answers</h1>
+  <div class="text lead" [innerHTML]="introduction()"></div>
+
+  @for (item of questions(); track item.id) {
+    <article class="question" [id]="item.id">
+      <span class="level">{{ item.level }}</span>
+      <h2>{{ item.question }}</h2>
+      <p><strong>What the interviewer wants to know:</strong> {{ item.lookingFor }}</p>
+      <details>
+        <summary>Show a strong answer</summary>
+        <div class="text" [innerHTML]="item.html"></div>
+        <h3>Follow-up questions to expect</h3>
+        <ul>
+          @for (followUp of item.followUps; track followUp) {
+            <li>{{ followUp }}</li>
+          }
+        </ul>
+      </details>
+    </article>
+    @if (item.isFollowedByAd) {
+      <app-ad-banner />
+    }
+  }
+
+  <section class="tips" aria-labelledby="mistakes-title">
+    <h2 id="mistakes-title">Mistakes that cost points</h2>
+    <ul>
+      @for (mistake of topic().mistakes; track mistake) {
+        <li>{{ mistake }}</li>
+      }
+    </ul>
+  </section>
+
+  <p class="practice">
+    <a routerLink="/start">Practice this topic in a mock interview</a>
+    <span
+      >The interviewer asks follow-up questions about your own answers and explains afterwards what to improve.</span
+    >
+  </p>
+
+  <app-ad-banner />
+
+  <nav class="others" aria-label="Other topics">
+    <h2>More topics</h2>
+    @for (other of otherTopics(); track other.slug) {
+      <a [routerLink]="['/questions', other.slug]">{{ other.title }}</a>
+    }
+  </nav>
+</main>
+
+<app-site-footer />

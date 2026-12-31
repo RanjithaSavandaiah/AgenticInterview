@@ -1,327 +1,161 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
+import { InterviewApi } from '../interview/interview-api.service';
+import { FakeApi, settle, user } from '../testing/fakes';
 import { SetupInterviewComponent } from './setup-interview.component';
 
 describe('SetupInterviewComponent', () => {
-  let component: SetupInterviewComponent;
+  const auth = { user: signal(user({ remainingInterviewsToday: 2 })), isFreeUser: signal(true), refresh: vi.fn() };
+
+  let api: FakeApi;
   let fixture: ComponentFixture<SetupInterviewComponent>;
-  let router: Router;
+
+  const page = () => fixture.nativeElement as HTMLElement;
+  const startButton = () => page().querySelector<HTMLButtonElement>('.start-button')!;
+
+  async function select(id: string, file?: Partial<File>): Promise<void> {
+    const input = page().querySelector<HTMLInputElement>(id)!;
+    Object.defineProperty(input, 'files', { value: file ? [file] : [], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await settle();
+    await fixture.whenStable();
+  }
+
+  async function start(): Promise<void> {
+    startButton().click();
+    await settle();
+    await fixture.whenStable();
+  }
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [SetupInterviewComponent],
+    vi.clearAllMocks();
+    auth.isFreeUser.set(true);
+    api = new FakeApi();
+    TestBed.configureTestingModule({
       providers: [
-        provideRouter([
-          { path: 'interview/:sessionId', component: SetupInterviewComponent }
-        ])
-      ]
-    }).compileComponents();
-
+        provideRouter([]),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: auth },
+        { provide: InterviewApi, useValue: api },
+      ],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(SetupInterviewComponent);
-    component = fixture.componentInstance;
-    router = TestBed.inject(Router);
-    fixture.detectChanges();
+    await fixture.whenStable();
   });
 
-  // Component Creation
+  it('shows the remaining interviews of the free plan', async () => {
+    expect(page().textContent).toContain('2 of 3 free interviews');
 
-  it('should create the component', () => {
-    expect(component).toBeTruthy();
+    auth.isFreeUser.set(false);
+    await fixture.whenStable();
+    expect(page().textContent).not.toContain('free interviews');
   });
 
-  // Initial State
+  it('needs both files', async () => {
+    expect(startButton().disabled).toBe(true);
 
-  describe('initial state', () => {
-    it('should have null resume file', () => {
-      expect(component.resumeFile()).toBeNull();
-    });
+    await select('#resumeUpload', new File(['r'], 'resume.pdf'));
+    await select('#jdUpload');
+    expect(page().textContent).toContain('resume.pdf');
+    expect(startButton().disabled).toBe(true);
 
-    it('should have null JD file', () => {
-      expect(component.jdFile()).toBeNull();
-    });
-
-    it('should not be loading', () => {
-      expect(component.isLoading()).toBe(false);
-    });
-
-    it('should have no error message', () => {
-      expect(component.errorMessage()).toBeNull();
-    });
+    startButton().disabled = false;
+    await start();
+    expect(api.start).not.toHaveBeenCalled();
   });
 
-  // File Selection
+  it('starts the interview and opens the room', async () => {
+    await select('#resumeUpload', new File(['r'], 'resume.pdf'));
+    await select('#jdUpload', new File(['j'], 'job.txt'));
+    await start();
 
-  describe('onFileSelected', () => {
-    it('should set resume file when type is resume', async () => {
-      const mockFile = new File(['resume content'], 'resume.pdf', { type: 'application/pdf' });
-      const event = { target: { files: [mockFile] } } as unknown as Event;
-      
-      await component.onFileSelected(event, 'resume');
-      
-      expect(component.resumeFile()).toBeTruthy();
-      expect(component.resumeFile()!.name).toBe('resume.pdf');
-    });
-
-    it('should set JD file when type is jd', async () => {
-      const mockFile = new File(['job description'], 'jd.docx', { type: 'application/vnd.openxmlformats' });
-      const event = { target: { files: [mockFile] } } as unknown as Event;
-      
-      await component.onFileSelected(event, 'jd');
-      
-      expect(component.jdFile()).toBeTruthy();
-      expect(component.jdFile()!.name).toBe('jd.docx');
-    });
-
-    it('should clear error message on file selection', async () => {
-      component.errorMessage.set('Some previous error');
-      
-      const mockFile = new File(['content'], 'test.pdf', { type: 'application/pdf' });
-      const event = { target: { files: [mockFile] } } as unknown as Event;
-      
-      await component.onFileSelected(event, 'resume');
-      
-      expect(component.errorMessage()).toBeNull();
-    });
-
-    it('should handle empty file input gracefully', async () => {
-      const event = { target: { files: [] } } as unknown as Event;
-      await component.onFileSelected(event, 'resume');
-      expect(component.resumeFile()).toBeNull();
-    });
-
-    it('should handle null files gracefully', async () => {
-      const event = { target: { files: null } } as unknown as Event;
-      await component.onFileSelected(event, 'resume');
-      expect(component.resumeFile()).toBeNull();
-    });
+    const [resume, jobDescription] = api.start.mock.calls[0] as unknown as [File, File];
+    expect([resume.name, jobDescription.name]).toEqual(['resume.pdf', 'job.txt']);
+    expect(auth.refresh).toHaveBeenCalled();
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/interview', 'session-1']);
   });
 
-  // Form Validation
+  it('accepts pasted text and passes on what should be practiced', async () => {
+    const enter = async (selector: string, value: string) => {
+      const field = page().querySelector<HTMLInputElement>(selector)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const paste = [...page().querySelectorAll('button')].filter((button) => button.textContent === 'Paste text');
+    paste.forEach((button) => button.click());
+    await fixture.whenStable();
+    expect(startButton().disabled).toBe(true);
 
-  describe('startInterview validation', () => {
-    it('should show error when resume is missing', async () => {
-      const jdFile = new File(['jd'], 'jd.pdf');
-      await component.onFileSelected({ target: { files: [jdFile] } } as unknown as Event, 'jd');
-      
-      await component.startInterview();
-      
-      expect(component.errorMessage()).toBe('Please upload both a resume and a job description.');
+    await enter('#resumeUploadText', 'Ten years of C#.');
+    await enter('#jdUploadText', 'We build services.');
+    await enter('#jdUploadName', 'Senior/Lead Developer');
+    await enter('select', 'SystemDesign');
+    await start();
+
+    const [resume, job, preferences] = api.start.mock.calls[0] as unknown as [File, File, object];
+    expect([resume.name, await resume.text()]).toEqual(['Resume.txt', 'Ten years of C#.']);
+    expect([job.name, await job.text()]).toEqual(['Senior Lead Developer.txt', 'We build services.']);
+    expect(preferences).toEqual({
+      focus: 'SystemDesign',
+      level: 'Mid',
+      style: 'Friendly',
+      length: 'Full',
+      mode: 'Practice',
     });
 
-    it('should show error when JD is missing', async () => {
-      const resumeFile = new File(['resume'], 'resume.pdf');
-      await component.onFileSelected({ target: { files: [resumeFile] } } as unknown as Event, 'resume');
-      
-      await component.startInterview();
-      
-      expect(component.errorMessage()).toBe('Please upload both a resume and a job description.');
-    });
-
-    it('should show error when both files are missing', async () => {
-      await component.startInterview();
-      expect(component.errorMessage()).toBe('Please upload both a resume and a job description.');
-    });
+    [...page().querySelectorAll('button')].find((button) => button.textContent === 'Upload a file')!.click();
+    await fixture.whenStable();
+    expect(startButton().disabled).toBe(true);
   });
 
-  // Upload Flow
+  it('retries with the same key, and uses a new one for other files', async () => {
+    api.start.mockRejectedValueOnce(new HttpErrorResponse({ status: 422, error: { detail: 'No text found.' } }));
+    await select('#resumeUpload', new File(['r'], 'resume.pdf'));
+    await select('#jdUpload', new File(['j'], 'job.txt'));
 
-  describe('startInterview upload', () => {
-    beforeEach(async () => {
-      // Set both files
-      const resume = new File(['resume content'], 'resume.pdf', { type: 'application/pdf' });
-      const jd = new File(['jd content'], 'jd.pdf', { type: 'application/pdf' });
-      
-      await component.onFileSelected({ target: { files: [resume] } } as unknown as Event, 'resume');
-      await component.onFileSelected({ target: { files: [jd] } } as unknown as Event, 'jd');
-    });
+    await start();
+    expect(page().querySelector('.error-message')!.textContent).toContain('No text found.');
+    await start();
+    await select('#resumeUpload', new File(['r2'], 'other.pdf'));
+    expect(page().querySelector('.error-message')).toBeNull();
+    await start();
 
-    it('should set isLoading when starting', async () => {
-      // Mock fetch to delay
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
-        () => new Promise(() => {}) // Never resolves
-      );
-      
-      const promise = component.startInterview();
-      expect(component.isLoading()).toBe(true);
-      
-      fetchSpy.mockRestore();
-    });
-
-    it('should navigate to interview room on success', async () => {
-      const navigateSpy = vi.spyOn(router, 'navigate');
-      
-      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ sessionId: 'new-session-xyz' })
-      } as Response);
-      
-      await component.startInterview();
-      
-      expect(navigateSpy).toHaveBeenCalledWith(['/interview', 'new-session-xyz']);
-      expect(component.isLoading()).toBe(false);
-    });
-
-    it('should show error message on API failure', async () => {
-      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-        ok: false,
-        statusText: 'Internal Server Error',
-        json: () => Promise.resolve({ Detail: 'File format not supported' })
-      } as any);
-      
-      await component.startInterview();
-      
-      expect(component.errorMessage()).toContain('File format not supported');
-      expect(component.isLoading()).toBe(false);
-    });
-
-    it('should show file-lock error for ERR_ACCESS_DENIED', async () => {
-      vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('ERR_ACCESS_DENIED'));
-      
-      await component.startInterview();
-      
-      expect(component.errorMessage()).toContain('locked by another process');
-      expect(component.errorMessage()).toContain('Microsoft Word');
-    });
-
-    it('should show file-lock error for Failed to fetch', async () => {
-      vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Failed to fetch'));
-      
-      await component.startInterview();
-      
-      expect(component.errorMessage()).toContain('locked by another process');
-    });
-
-    it('should show generic error for unknown failures', async () => {
-      vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Something went wrong'));
-      
-      await component.startInterview();
-      
-      expect(component.errorMessage()).toContain('Failed to start interview: Something went wrong');
-    });
-
-    it('should call fetch with correct URL and FormData', async () => {
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({ sessionId: 'abc' })
-      } as Response);
-      
-      await component.startInterview();
-      
-      expect(fetchSpy).toHaveBeenCalledWith('/api/setup/upload-and-start', expect.objectContaining({
-        method: 'POST'
-      }));
-      
-      const callArgs = fetchSpy.mock.calls[0];
-      expect(callArgs[1]?.body).toBeInstanceOf(FormData);
-    });
+    const keys = api.start.mock.calls.map((call) => (call as unknown[])[3]);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
   });
 
-  // Template Rendering
+  it('shows progress while the files are processed', async () => {
+    let finish!: (id: string) => void;
+    api.start.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await select('#resumeUpload', new File(['r'], 'resume.pdf'));
+    await select('#jdUpload', new File(['j'], 'job.txt'));
 
-  describe('template rendering', () => {
-    it('should show setup title', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const h1 = fixture.nativeElement.querySelector('h1');
-      expect(h1?.textContent).toContain('Agentic Interview Setup');
-    });
+    await start();
+    expect(startButton().disabled).toBe(true);
+    expect(startButton().textContent).toContain('Reading your documents');
 
-    it('should have resume upload input', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const input = fixture.nativeElement.querySelector('#resumeUpload');
-      expect(input).toBeTruthy();
-      expect(input?.getAttribute('accept')).toContain('.pdf');
-    });
-
-    it('should have JD upload input', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const input = fixture.nativeElement.querySelector('#jdUpload');
-      expect(input).toBeTruthy();
-    });
-
-    it('should disable start button when files are not selected', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const btn = fixture.nativeElement.querySelector('.start-button');
-      expect(btn?.disabled).toBe(true);
-    });
-
-    it('should enable start button when both files are selected', async () => {
-      const resume = new File(['r'], 'r.pdf');
-      const jd = new File(['j'], 'j.pdf');
-      await component.onFileSelected({ target: { files: [resume] } } as unknown as Event, 'resume');
-      await component.onFileSelected({ target: { files: [jd] } } as unknown as Event, 'jd');
-      
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const btn = fixture.nativeElement.querySelector('.start-button');
-      expect(btn?.disabled).toBe(false);
-    });
-
-    it('should show error message when present', async () => {
-      component.errorMessage.set('Test error');
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const errorEl = fixture.nativeElement.querySelector('.error-message');
-      expect(errorEl?.textContent).toContain('Test error');
-    });
-
-    it('should NOT show error message when null', async () => {
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const errorEl = fixture.nativeElement.querySelector('.error-message');
-      expect(errorEl).toBeFalsy();
-    });
-
-    it('should show loading spinner text when loading', async () => {
-      component.isLoading.set(true);
-      // Need files to not disable the button
-      const resume = new File(['r'], 'r.pdf');
-      const jd = new File(['j'], 'j.pdf');
-      await component.onFileSelected({ target: { files: [resume] } } as unknown as Event, 'resume');
-      await component.onFileSelected({ target: { files: [jd] } } as unknown as Event, 'jd');
-      
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const spinner = fixture.nativeElement.querySelector('.spinner');
-      expect(spinner?.textContent).toContain('Processing Documents');
-    });
-
-    it('should display selected file names', async () => {
-      const resume = new File(['r'], 'my_resume.pdf');
-      await component.onFileSelected({ target: { files: [resume] } } as unknown as Event, 'resume');
-      
-      fixture.detectChanges();
-      await fixture.whenStable();
-      
-      const label = fixture.nativeElement.querySelector('label[for="resumeUpload"]');
-      expect(label?.textContent).toContain('my_resume.pdf');
-    });
+    finish('session-1');
+    await settle();
+    await fixture.whenStable();
+    expect(startButton().disabled).toBe(false);
   });
 
-  // toBlob helper
+  it('rejects files that are too large or locked', async () => {
+    await select('#resumeUpload', { name: 'huge.pdf', size: 6 * 1024 * 1024 });
+    expect(page().textContent).toContain('"huge.pdf" is larger than 5 MB');
 
-  describe('toBlob', () => {
-    it('should convert ArrayBuffer to Blob', () => {
-      const buffer = new ArrayBuffer(8);
-      const result = component['toBlob'](buffer);
-      expect(result).toBeInstanceOf(Blob);
+    await select('#resumeUpload', {
+      name: 'locked.docx',
+      size: 1,
+      arrayBuffer: () => Promise.reject(new Error('locked')),
     });
-
-    it('should pass through File as-is', () => {
-      const file = new File(['content'], 'test.txt');
-      const result = component['toBlob'](file);
-      expect(result).toBe(file);
-    });
+    expect(page().textContent).toContain('"locked.docx" cannot be read');
   });
 });

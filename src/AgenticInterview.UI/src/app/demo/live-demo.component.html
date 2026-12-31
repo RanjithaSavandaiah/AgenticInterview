@@ -1,0 +1,100 @@
+<div class="controls">
+  <button type="button" class="play" (click)="play()">
+    <app-icon name="zap" size="16" />
+    {{ isPlaying() ? 'Start over' : run().isFinished ? 'Play again' : 'Play the interview' }}
+  </button>
+  <p role="status">
+    @if (demo.error(); as error) {
+      <span class="error">{{ error.message }} Please wait a minute and try again.</span>
+    } @else if (run().isFinished) {
+      Finished. Select a span in the trace to see what it recorded.
+    } @else if (isPlaying()) {
+      Running on the server...
+    } @else {
+      Takes about 20 seconds.
+    }
+  </p>
+</div>
+
+<div class="stage">
+  <section class="panel map" aria-label="Workflow">
+    <h2>Workflow</h2>
+    <app-workflow-map [steps]="run().steps" />
+  </section>
+
+  <section class="panel conversation" aria-label="Conversation">
+    <h2>Conversation</h2>
+    <div class="messages">
+      <div class="log" role="log">
+        @for (message of run().messages; track $index) {
+          <article
+            animate.enter="arrive"
+            [class.internal]="message.isInternal"
+            [class.own]="message.speaker === 'Candidate'"
+          >
+            <strong>{{ message.speaker }}</strong>
+            @if (message.isInternal) {
+              <small>only recruiters see this</small>
+            }
+            <p>{{ message.content }}</p>
+            @if (message.code) {
+              <pre><code>{{ message.code }}</code></pre>
+            }
+          </article>
+        } @empty {
+          <p class="placeholder">The interview has not started yet.</p>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="panel search" aria-label="Resume search">
+    <h2>Resume search</h2>
+    @if (run().search; as search) {
+      <p>
+        The technical interviewer searched for <q>{{ search.query }}</q>. Closest passages:
+      </p>
+      <ol>
+        @for (passage of search.passages; track $index) {
+          <li animate.enter="arrive">{{ passage }}</li>
+        }
+      </ol>
+    } @else {
+      <p class="placeholder">Shows what an agent looks up in the resume.</p>
+    }
+  </section>
+
+  <section class="panel notes" aria-label="Notes for recruiters">
+    <h2>Notes for recruiters</h2>
+    <p [class.placeholder]="!run().summary">
+      {{ run().summary ?? 'The HR observer updates this after every answer.' }}
+    </p>
+    @if (run().result; as result) {
+      <dl animate.enter="arrive">
+        <div>
+          <dt>Technical</dt>
+          <dd>{{ result.technicalScore }}</dd>
+        </div>
+        <div>
+          <dt>Behavioral</dt>
+          <dd>{{ result.behavioralScore }}</dd>
+        </div>
+      </dl>
+      <p>{{ result.recommendation }}</p>
+      <p><strong>The next interview comes back to:</strong> {{ result.practiceTopics.join(', ') }}</p>
+      <details>
+        <summary>Feedback on {{ result.answers.length }} answers, for the candidate</summary>
+        @for (review of result.answers; track review.number) {
+          <h3>{{ review.score }}/100: {{ review.question }}</h3>
+          <p>{{ review.feedback }}</p>
+          <p><em>Stronger:</em> {{ review.strongerAnswer }}</p>
+        }
+      </details>
+    }
+  </section>
+
+  <section class="panel trace" aria-label="Trace">
+    <h2>Trace</h2>
+    <app-trace-view [spans]="run().spans" />
+  </section>
+</div>

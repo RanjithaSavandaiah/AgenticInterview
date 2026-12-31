@@ -2,31 +2,45 @@
   <div class="auth-card glass">
     <div class="auth-header">
       <a routerLink="/" class="back-link">
-        <app-icon name="arrow-left" size="16"></app-icon>
+        <app-icon name="arrow-left" size="16" />
         <span>Back</span>
       </a>
       <h1>Welcome Back</h1>
       <p class="subtitle">Sign in to continue your mock interviews</p>
     </div>
 
-    <div class="error-message" *ngIf="error()">{{ error() }}</div>
+    @for (error of loginForm().errors(); track error) {
+      <div class="error-message" role="alert">{{ error.message }}</div>
+    }
 
-    <form (ngSubmit)="login()" class="auth-form">
+    <form [formRoot]="loginForm" class="auth-form">
       <div class="form-group">
         <label for="email">Email</label>
-        <input id="email" type="email" [(ngModel)]="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+        <input
+          id="email"
+          type="email"
+          [formField]="loginForm.email"
+          placeholder="you@example.com"
+          autocomplete="email"
+        />
+        <app-field-error [field]="loginForm.email" />
       </div>
       <div class="form-group">
         <label for="password">Password</label>
-        <input id="password" type="password" [(ngModel)]="password" name="password" placeholder="••••••••" required autocomplete="current-password" />
+        <input
+          id="password"
+          type="password"
+          [formField]="loginForm.password"
+          placeholder="••••••••"
+          autocomplete="current-password"
+        />
+        <app-field-error [field]="loginForm.password" />
       </div>
-      <button type="submit" class="submit-btn" [disabled]="isLoading()">
-        {{ isLoading() ? 'Signing in...' : 'Sign In' }}
+      <button type="submit" class="submit-btn" [disabled]="loginForm().submitting()">
+        {{ loginForm().submitting() ? 'Signing in...' : 'Sign In' }}
       </button>
     </form>
 
-    <p class="switch-text">
-      Don't have an account? <a routerLink="/register">Create one free</a>
-    </p>
+    <p class="switch-text">Don't have an account? <a routerLink="/register">Create one free</a></p>
   </div>
 </div>

@@ -1,56 +1,95 @@
 <div class="setup-container">
   <div class="setup-card">
-    <h1>Agentic Interview Setup</h1>
-    <p class="subtitle">Upload your resume and the job description to start a mock interview.</p>
-    
-    <!-- Interview remaining counter -->
-    <div class="remaining-badge" *ngIf="auth.isFreeUser()">
-      <div class="remaining-info">
-        <app-icon name="zap" size="16" class="remaining-icon"></app-icon>
-        <span>{{ auth.user()?.remainingInterviewsToday }} of 3 free interviews remaining today</span>
-      </div>
-      <a routerLink="/pricing" class="upgrade-link">
-        <span>Upgrade for unlimited</span>
-        <app-icon name="arrow-right" size="14"></app-icon>
-      </a>
-    </div>
+    <a routerLink="/progress" class="back">My interviews</a>
+    <h1>Set up your interview</h1>
+    <p class="subtitle">The interviewers read your resume and the job description, and ask about both.</p>
 
-    <div class="error-message" *ngIf="errorMessage()">
-      {{ errorMessage() }}
-    </div>
+    @if (auth.isFreeUser()) {
+      <p class="remaining-badge">
+        <app-icon name="zap" size="16" class="remaining-icon" />
+        <span>{{ auth.user()?.remainingInterviewsToday }} of 3 free interviews remaining today</span>
+      </p>
+    }
 
     <div class="upload-section">
-      <div class="upload-box">
-        <h3>1. Your Resume</h3>
-        <p>Upload a PDF or Word document containing your resume.</p>
-        <input type="file" id="resumeUpload" (change)="onFileSelected($event, 'resume')" accept=".pdf,.doc,.docx,.txt" class="file-input" />
-        <label for="resumeUpload" class="file-label">
-          <span class="upload-icon-wrapper"><app-icon name="file-text" size="18"></app-icon></span>
-          <span>{{ resumeFile()?.name || 'Select Resume' }}</span>
-        </label>
-      </div>
+      <app-document-input heading="1. Your resume" inputId="resumeUpload" defaultName="Resume" [(document)]="resume" />
+      <app-document-input
+        heading="2. Job description"
+        inputId="jdUpload"
+        defaultName="Developer"
+        nameLabel="Role"
+        [(document)]="jobDescription"
+      />
+    </div>
+    <p class="privacy">
+      Email addresses, phone numbers and links are removed before the AI reads your resume. Please leave out anything
+      else you do not want to share: the AI provider may use texts to improve its products.
+      <a routerLink="/privacy-policy" fragment="section-4">Details</a>
+    </p>
 
-      <div class="upload-box">
-        <h3>2. Job Description</h3>
-        <p>Upload the job description for the role you're targeting.</p>
-        <input type="file" id="jdUpload" (change)="onFileSelected($event, 'jd')" accept=".pdf,.doc,.docx,.txt" class="file-input" />
-        <label for="jdUpload" class="file-label">
-          <span class="upload-icon-wrapper"><app-icon name="briefcase" size="18"></app-icon></span>
-          <span>{{ jdFile()?.name || 'Select Job Description' }}</span>
-        </label>
-      </div>
+    <h2>3. What do you want to practice?</h2>
+    <div class="options">
+      <label>
+        Interview
+        <select [formField]="preferences.focus">
+          @for (option of focusOptions; track option[0]) {
+            <option [value]="option[0]">{{ option[1] }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Level
+        <select [formField]="preferences.level">
+          <option value="Junior">Junior</option>
+          <option value="Mid">Mid-level</option>
+          <option value="Senior">Senior</option>
+          <option value="Lead">Lead</option>
+        </select>
+      </label>
+      <label>
+        Interviewer
+        <select [formField]="preferences.style">
+          <option value="Friendly">Friendly</option>
+          <option value="Neutral">Neutral</option>
+          <option value="Challenging">Challenging</option>
+        </select>
+      </label>
+      <label>
+        Length
+        <select [formField]="preferences.length">
+          <option value="Quick">Quick (about 4 questions)</option>
+          <option value="Full">Full (about 8 questions)</option>
+        </select>
+      </label>
+      <label>
+        Conditions
+        <select [formField]="preferences.mode">
+          <option value="Practice">Practice: no camera, hints and all notes</option>
+          <option value="Exam">Exam: camera and proctoring</option>
+        </select>
+      </label>
     </div>
 
-    <button 
+    <app-retention-notice />
+
+    @if (error(); as message) {
+      <div class="error-message" role="alert">{{ message }}</div>
+    }
+
+    <button
       type="button"
-      class="start-button" 
-      [disabled]="isLoading() || !resumeFile() || !jdFile()" 
-      (click)="startInterview()">
-      <span *ngIf="!isLoading()">Start Interview Session</span>
-      <span *ngIf="isLoading()" class="spinner">
-        <app-icon name="spinner" size="18" class="spin-icon"></app-icon>
-        <span>Processing Documents...</span>
-      </span>
+      class="start-button"
+      [disabled]="isLoading() || !resume() || !jobDescription()"
+      (click)="start()"
+    >
+      @if (!isLoading()) {
+        <span>Start interview</span>
+      } @else {
+        <span class="spinner">
+          <app-icon name="spinner" size="18" class="spin-icon" />
+          <span>Reading your documents...</span>
+        </span>
+      }
     </button>
   </div>
 </div>

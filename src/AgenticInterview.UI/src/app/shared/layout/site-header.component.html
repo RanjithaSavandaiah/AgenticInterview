@@ -1,0 +1,36 @@
+<nav class="nav glass" aria-label="Main">
+  <a routerLink="/" class="nav-logo">
+    <span class="logo-icon"><app-icon name="logo" size="22" /></span>
+    <span>Agentic<span class="logo-accent">Interview</span></span>
+  </a>
+  <button
+    type="button"
+    class="menu-btn"
+    aria-controls="site-menu"
+    [attr.aria-expanded]="isMenuOpen()"
+    (click)="isMenuOpen.set(!isMenuOpen())"
+  >
+    Menu
+  </button>
+  <div id="site-menu" class="nav-links" [class.open]="isMenuOpen()">
+    <ng-content />
+    <a routerLink="/demo">Demo</a>
+    <a routerLink="/guides">Guides</a>
+    <a routerLink="/questions">Questions</a>
+    <a routerLink="/pricing">Pricing</a>
+    <a routerLink="/about">About</a>
+    <a routerLink="/contact">Contact</a>
+    @if (auth.isLoggedIn()) {
+      @if (auth.isRecruiter()) {
+        <a routerLink="/hr-dashboard" class="nav-btn nav-btn-outline">Dashboard</a>
+      }
+      <a routerLink="/progress">My interviews</a>
+      <a routerLink="/account">Account</a>
+      <button type="button" class="nav-btn nav-btn-outline" (click)="signOut()">Sign Out</button>
+      <a routerLink="/start" class="nav-btn nav-btn-primary">Start Interview</a>
+    } @else {
+      <a routerLink="/login" class="nav-btn nav-btn-outline">Sign In</a>
+      <a routerLink="/register" class="nav-btn nav-btn-primary">Get Started Free</a>
+    }
+  </div>
+</nav>
