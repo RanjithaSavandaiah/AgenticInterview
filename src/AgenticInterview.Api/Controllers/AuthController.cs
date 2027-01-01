@@ -50,6 +50,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
 
     /// <summary>Deletes the account with all interviews. Asks for the password again.</summary>
     [HttpPost("delete-account")]
+    [Authorize]
     [EnableRateLimiting(ApiSecurity.LoginRateLimit)]
     public async Task<IActionResult> DeleteAccount(DeleteAccountRequest request, CancellationToken cancellationToken)
     {
