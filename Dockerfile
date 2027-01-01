@@ -1,5 +1,5 @@
 # ----- Angular -----
-FROM node:24-alpine AS ui
+FROM node:26-alpine AS ui
 WORKDIR /ui
 COPY src/AgenticInterview.UI/package*.json ./
 RUN npm ci --no-audit --no-fund
