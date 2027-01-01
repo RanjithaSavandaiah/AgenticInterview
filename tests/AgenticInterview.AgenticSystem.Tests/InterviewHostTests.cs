@@ -61,6 +61,21 @@ public sealed class InterviewHostTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_interview_that_ends_early_stops_indexing_the_resume()
+    {
+        _world.Resumes
+            .Setup(resumes => resumes.IndexAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((Guid _, string _, CancellationToken cancellationToken) => Task.Delay(Timeout.Infinite, cancellationToken));
+        _world.Host.Enqueue(_blackboard);
+        await WaitingAsync();
+
+        _blackboard.Stop();
+        await FinishedAsync();
+
+        Assert.DoesNotContain(_world.Logs.GetSnapshot(), record => record.Message.Contains("could not be indexed"));
+    }
+
+    [Fact]
     public async Task Shutting_down_waits_until_running_interviews_are_stored()
     {
         _world.Host.Enqueue(_blackboard);

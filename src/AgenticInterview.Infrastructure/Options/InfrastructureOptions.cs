@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using AgenticInterview.Infrastructure.Persistence;
 
 namespace AgenticInterview.Infrastructure.Options;
 
@@ -24,11 +25,11 @@ public sealed class DatabaseOptions : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        // Database providers like to offer a postgres:// address, which Npgsql does not understand.
-        if (Provider == DatabaseProvider.Postgres && !DefaultConnection.Contains("Host=", StringComparison.OrdinalIgnoreCase))
+        if (Provider == DatabaseProvider.Postgres && PostgresConnectionString.Normalize(DefaultConnection) is null)
         {
             yield return new ValidationResult(
-                $"{ConnectionStringsSection}:{nameof(DefaultConnection)} must have the form \"Host=...;Database=...;Username=...;Password=...\".",
+                $"{ConnectionStringsSection}__{nameof(DefaultConnection)} is missing or not a PostgreSQL connection. Set it to "
+                + "\"postgresql://user:password@host/database\" or \"Host=...;Database=...;Username=...;Password=...\".",
                 [nameof(DefaultConnection)]);
         }
     }

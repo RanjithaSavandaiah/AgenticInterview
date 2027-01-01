@@ -9,7 +9,7 @@ services:
       # The disk of a free service is wiped with every deployment, so the data lives in an external database.
       - key: Database__Provider
         value: Postgres
-      # Host=...;Database=...;Username=...;Password=...;SSL Mode=Require
+      # postgresql://user:password@host/database?sslmode=require
       - key: ConnectionStrings__DefaultConnection
         sync: false
       - key: AI__GeminiApiKey

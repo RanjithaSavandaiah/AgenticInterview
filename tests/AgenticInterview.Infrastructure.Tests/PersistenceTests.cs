@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace AgenticInterview.Infrastructure.Tests;
 
@@ -26,8 +27,11 @@ public sealed class SqlitePersistenceTests : PersistenceTests
     }
 
     [Theory]
-    [InlineData("postgres://user:password@example.com/interviews")]
     [InlineData("Data Source=data/interviews.db")]
+    [InlineData("Database=interviews;Username=user;Password=secret")]
+    [InlineData("https://user:secret@example.com/interviews")]
+    [InlineData("postgres://user:secret@example.com/interviews?unknown=1")]
+    [InlineData("postgres://user:secret@example.com/interviews?sslmode")]
     public async Task Postgres_needs_a_matching_connection_string(string connection)
     {
         var exception = await Assert.ThrowsAsync<OptionsValidationException>(() => TestHost.StartAsync(new()
@@ -37,7 +41,7 @@ public sealed class SqlitePersistenceTests : PersistenceTests
         }));
 
         Assert.Contains("Host=", exception.Message);
-        Assert.DoesNotContain("password@", exception.Message);
+        Assert.DoesNotContain("secret", exception.Message);
     }
 }
 
@@ -48,6 +52,32 @@ public sealed class PostgresPersistenceTests(PostgresServer server) : Persistenc
         ["Database:Provider"] = "Postgres",
         ["ConnectionStrings:DefaultConnection"] = server.NewDatabase()
     };
+
+    [Theory]
+    [InlineData(
+        "postgresql://ada:p%40ss:word@ep-cool-name.eu-central-1.aws.neon.tech/interviews?sslmode=require&channel_binding=require",
+        "Host=ep-cool-name.eu-central-1.aws.neon.tech;Port=5432;Database=interviews;Username=ada;Password=p@ss:word;SSL Mode=Require;Channel Binding=Require")]
+    [InlineData(
+        " postgres://ada@localhost:6543/interviews?sslmode=verify-full\n",
+        "Host=localhost;Port=6543;Database=interviews;Username=ada;SSL Mode=VerifyFull")]
+    [InlineData("Host=localhost;Database=interviews", "Host=localhost;Database=interviews")]
+    public void Both_forms_of_a_connection_string_are_understood(string value, string expected) =>
+        Assert.Equal(new NpgsqlConnectionStringBuilder(expected), new NpgsqlConnectionStringBuilder(PostgresConnectionString.Normalize(value)));
+
+    [Fact]
+    public async Task The_address_shown_by_a_provider_connects()
+    {
+        var database = new NpgsqlConnectionStringBuilder(server.NewDatabase());
+        var address = $"postgresql://{database.Username}:{database.Password}@{database.Host}:{database.Port}/{database.Database}";
+
+        await using var host = await TestHost.StartAsync(new()
+        {
+            ["Database:Provider"] = "Postgres",
+            ["ConnectionStrings:DefaultConnection"] = address
+        });
+
+        Assert.NotEmpty(await host.Services.GetRequiredService<IQuestionBank>().GetQuestionsAsync());
+    }
 
     [Fact]
     public async Task Cookies_stay_valid_after_a_deployment()

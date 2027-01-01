@@ -183,8 +183,8 @@ The `Dockerfile` builds one image that serves both API and UI; `render.yaml` dep
 kept in an external PostgreSQL database, because the disk of a free service is wiped with every deployment:
 
 1. Create a database at any PostgreSQL provider, for example [Neon](https://neon.tech). Render's own free databases expire.
-2. Copy the connection string in its .NET form (`Host=...;Database=...;Username=...;Password=...;SSL Mode=Require`). An
-   address starting with `postgres://` does not work.
+2. Copy its connection string. Both forms work: `postgresql://user:password@host/database?sslmode=require` and
+   `Host=...;Database=...;Username=...;Password=...;SSL Mode=Require`.
 3. Set it in Render as `ConnectionStrings__DefaultConnection`, next to `AI__GeminiApiKey`. The tables are created at startup.
 
 **Before real people use it:** the free tier of the Gemini API is not meant for personal data, and Google may use what is sent

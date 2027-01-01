@@ -54,7 +54,7 @@ public static class DependencyInjection
         {
             // Managed databases drop connections during maintenance and take a moment to wake up.
             services.AddDbContext<ApplicationDbContext, PostgresDbContext>((services, options) =>
-                options.UseNpgsql(ConnectionString(services), postgres => postgres.EnableRetryOnFailure()));
+                options.UseNpgsql(PostgresConnectionString.Normalize(ConnectionString(services)), postgres => postgres.EnableRetryOnFailure()));
         }
         else
         {
