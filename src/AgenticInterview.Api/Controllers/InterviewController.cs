@@ -4,6 +4,7 @@ using AgenticInterview.Application.Features.Interviews;
 using AgenticInterview.Application.Security;
 using AgenticInterview.Domain.ValueObjects;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AgenticInterview.Api.Controllers;
@@ -68,6 +69,7 @@ public sealed class InterviewController(ISender sender) : ControllerBase
     public Task<InterviewDebriefDto> GetDebrief(Guid sessionId, CancellationToken cancellationToken) =>
         sender.Send(new GetInterviewDebriefQuery(sessionId, Requester), cancellationToken);
 
+    [Authorize]
     [HttpDelete("{sessionId:guid}")]
     public async Task<IActionResult> Delete(Guid sessionId, CancellationToken cancellationToken)
     {
